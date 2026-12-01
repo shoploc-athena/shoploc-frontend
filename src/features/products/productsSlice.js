@@ -1,8 +1,8 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 
 // Action asynchrone : appelle l'API du catalogue
-export const fetchProducts = createAsyncThunk('products/fetch', async () => {
-    const response = await fetch('/api/products');
+export const fetchProducts = createAsyncThunk('products/fetch', async (_arg, { extra }) => {
+    const response = await extra.api('/api/products');
     if (!response.ok) {
         throw new Error('Impossible de charger les produits');
     }
