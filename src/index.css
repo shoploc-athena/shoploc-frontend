@@ -9,3 +9,55 @@ body {
     font-synthesis: none;
     text-rendering: optimizeLegibility;
 }
+
+.skip-link {
+    position: absolute;
+    top: -5rem;
+    left: 1rem;
+    z-index: 100;
+    padding: 0.75rem;
+    color: #23332c;
+    background: #fff;
+}
+
+.skip-link:focus {
+    top: 0.5rem;
+}
+
+.app-navigation {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem;
+    background: #fff;
+}
+
+.app-content {
+    max-width: 70rem;
+    margin: auto;
+    padding: 1rem;
+}
+
+.app-content form {
+    display: grid;
+    gap: 1rem;
+    max-width: 28rem;
+}
+
+.app-content form label {
+    display: block;
+    margin-bottom: 0.25rem;
+}
+
+.app-content form input {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 0.65rem;
+    font: inherit;
+}
+
+:focus-visible {
+    outline: 3px solid #176345;
+    outline-offset: 3px;
+}
