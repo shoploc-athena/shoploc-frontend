@@ -1,15 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { configureStore } from '@reduxjs/toolkit';
 import { act, render, screen } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import App from '../../App';
 import { auditAccessibility } from '../../test/auditAccessibility';
-import productsReducer from './productsSlice';
+import { createAppStore } from '../../app/store';
 
 function renderCatalogue() {
-    const store = configureStore({
-        reducer: { products: productsReducer },
-    });
+    const store = createAppStore();
 
     return render(
         <Provider store={store}>
@@ -28,7 +25,11 @@ it('ouvre le prototype à son URL dédiée sans charger le catalogue connecté',
     vi.stubGlobal('fetch', fetchMock);
     window.history.replaceState(null, '', '/prototype/commande');
 
-    render(<App />);
+    render(
+        <Provider store={createAppStore()}>
+            <App />
+        </Provider>,
+    );
 
     expect(screen.getByRole('heading', { name: 'Mon panier' })).toBeDefined();
     expect(fetchMock).not.toHaveBeenCalled();
@@ -43,7 +44,10 @@ describe('catalogue connecté à l’API', () => {
         const { container } = renderCatalogue();
 
         expect(screen.getByRole('status').textContent).toContain('Chargement du catalogue');
-        expect(fetch).toHaveBeenCalledWith('/api/products');
+        expect(fetch).toHaveBeenCalledWith('/api/products', expect.objectContaining({
+            credentials: 'omit',
+            cache: 'no-store',
+        }));
         expect((await auditAccessibility(container)).violations).toEqual([]);
 
         await act(async () => {
