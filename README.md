@@ -199,11 +199,9 @@ In local development, Vite forwards `/api/users` to `http://localhost:8081`
 `http://localhost:8080` (store-service). For full-stack integration, the gateway
 normally serves as the single API entry point.
 
-The login and navigation UI changes are covered by component tests, including
-login errors and axe audits. Dedicated automated coverage for JWT parsing,
-protected-route role combinations, service `401` session handling and
-session-expiry behavior is still required before those acceptance scenarios can
-be considered verified.
+Component tests cover login errors, role and permission checks, logout, session
+expiry, service `401` handling and axe audits. Malformed tokens are rejected in
+tests; coverage for decoding valid and expired JWTs remains to be completed.
 
 ## Project status
 
