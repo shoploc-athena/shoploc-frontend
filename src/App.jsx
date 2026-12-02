@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { BrowserRouter, Link, Outlet, Route, Routes, useLocation } from 'react-router-dom';
 import Navigation from './app/Navigation';
 import LoginPage from './features/auth/LoginPage';
@@ -43,14 +43,17 @@ export default function App() {
 }
 
 function RouteFocus() {
-  const { pathname, search } = useLocation();
+  const { pathname } = useLocation();
+  const previousPath = useRef(pathname);
   useEffect(() => {
+    if (previousPath.current === pathname) return;
+    previousPath.current = pathname;
     const title = document.querySelector('main h1');
     if (title) {
       title.tabIndex = -1;
       title.focus();
     }
-  }, [pathname, search]);
+  }, [pathname]);
   return null;
 }
 

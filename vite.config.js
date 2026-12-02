@@ -21,8 +21,10 @@ export default defineConfig({
     }),
   ],
   server: {
-    // En développement, /api est redirigé vers le store-service
-    proxy: { '/api': 'http://localhost:8080' },
+    proxy: {
+      '/api/users': 'http://localhost:8081',
+      '/api': 'http://localhost:8080',
+    },
   },
   test: {
     environment: 'jsdom',

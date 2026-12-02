@@ -157,7 +157,7 @@ This project follows the French [RGESN](https://ecoresponsable.numerique.gouv.fr
 
 See [SECURITY.md](SECURITY.md) to report a vulnerability. Dependencies and GitHub Actions are monitored by Dependabot, and secrets are protected by GitHub secret scanning.
 
-### Authentication and role navigation (GLOP-143, in progress)
+## Authentication and role navigation (GLOP-143)
 
 The login form calls `POST /api/users/auth/login` with `email` and `password` and
 reads the `accessToken` returned by user-service. Its JWT payload supplies `role`,
@@ -184,6 +184,8 @@ The shared client in [apiClient.js](src/app/apiClient.js) attaches the bearer to
 relative `/api/` requests and disables cookies, response caching, and redirects.
 A service `401` clears the current session and sends the user to `/login` with
 “Votre session a expiré”. A login `401` instead reports invalid credentials.
+For a refused merchant request (`403` with `merchantRequestStatus: "REFUSED"`),
+the login page displays the refusal reason returned by user-service.
 Responses from an older session cannot clear a newer session.
 The session is also cleared at JWT expiry, including when a suspended tab
 regains focus or visibility. Logout clears it explicitly.
@@ -192,16 +194,16 @@ Navigation exposes only the appropriate role's entry point. Route changes move
 focus to the main heading, and the application layout provides a skip link.
 These controls do not replace backend authorization.
 
-For local login, the API target must serve both `/api/products` and
-`/api/users/auth/login` (normally the gateway). The current Vite proxy forwards
-all `/api` requests to `http://localhost:8080`; running only store-service there
-is insufficient for login.
+In local development, Vite forwards `/api/users` to `http://localhost:8081`
+(user-service) and other `/api` paths, including `/api/products`, to
+`http://localhost:8080` (store-service). For full-stack integration, the gateway
+normally serves as the single API entry point.
 
-Implementation validation is pending: install the React Router dependency with
-`npm install`, then run `npm run lint`, `npm test`, and `npm run build`.
-JWT fixture creation for the new authentication tests is currently blocked by
-the organization's content exclusion policy; the acceptance criteria are not
-yet fully verified.
+The login and navigation UI changes are covered by component tests, including
+login errors and axe audits. Dedicated automated coverage for JWT parsing,
+protected-route role combinations, service `401` session handling and
+session-expiry behavior is still required before those acceptance scenarios can
+be considered verified.
 
 ## Project status
 

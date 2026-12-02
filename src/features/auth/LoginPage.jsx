@@ -37,6 +37,17 @@ export default function LoginPage() {
                     throw new Error('Adresse courriel ou mot de passe incorrect.');
                 }
                 if (response.status === 403) {
+                    let details;
+                    try {
+                        details = await response.json();
+                    } catch {
+                        throw new Error('Votre compte n’est pas encore autorisé à se connecter ou a été désactivé.');
+                    }
+                    if (details.merchantRequestStatus === 'REFUSED'
+                        && typeof details.refusalReason === 'string'
+                        && details.refusalReason.length > 0) {
+                        throw new Error(`Votre demande a été refusée. Motif : ${details.refusalReason}`);
+                    }
                     throw new Error('Votre compte n’est pas encore autorisé à se connecter ou a été désactivé.');
                 }
                 throw new Error('La connexion est indisponible. Veuillez réessayer.');
