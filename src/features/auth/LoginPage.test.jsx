@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { Provider } from 'react-redux';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createAppStore } from '../../app/store';
 import { auditAccessibility } from '../../test/auditAccessibility';
@@ -10,17 +10,23 @@ import { readSession } from './jwt';
 // These component tests isolate JWT decoding; they do not generate or verify JWTs.
 vi.mock('./jwt', () => ({ readSession: vi.fn() }));
 
-function renderLogin() {
+function Destination({ title }) {
+    const { pathname, search } = useLocation();
+    return <><h1>{title}</h1><p data-testid="destination">{pathname + search}</p></>;
+}
+
+function renderLogin(from) {
     const store = createAppStore();
     return {
         store,
         ...render(
             <Provider store={store}>
-                <MemoryRouter initialEntries={['/login']}>
+                <MemoryRouter initialEntries={[{ pathname: '/login', state: from ? { from } : null }]}>
                     <Routes>
                         <Route path="/login" element={<main><LoginPage /></main>} />
-                        <Route path="/merchant" element={<h1>Espace commerçant</h1>} />
-                        <Route path="/association" element={<h1>Espace association</h1>} />
+                        <Route path="/merchant/*" element={<Destination title="Espace commerçant" />} />
+                        <Route path="/association/*" element={<Destination title="Espace association" />} />
+                        <Route path="/" element={<Destination title="Accueil" />} />
                     </Routes>
                 </MemoryRouter>
             </Provider>,
@@ -130,10 +136,14 @@ it('annonce le chargement, empêche les doubles envois et efface immédiatement 
     const fetchMock = vi.fn(() => new Promise((resolve) => { respond = resolve; }));
     vi.stubGlobal('fetch', fetchMock);
     renderLogin();
+    screen.getByLabelText('Adresse e-mail').focus();
     submitLogin();
     expect(screen.getByRole('status').textContent).toBe('Connexion en cours…');
     expect(screen.getByRole('button', { name: 'Connexion en cours…' }).disabled).toBe(true);
     expect(screen.getByLabelText('Mot de passe').value).toBe('');
+    expect(screen.getByLabelText('Adresse e-mail').readOnly).toBe(true);
+    expect(screen.getByLabelText('Mot de passe').readOnly).toBe(true);
+    expect(document.activeElement).toBe(screen.getByLabelText('Adresse e-mail'));
     fireEvent.submit(screen.getByRole('form', { name: 'Connexion' }));
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const [path, options] = fetchMock.mock.calls[0];
@@ -142,6 +152,7 @@ it('annonce le chargement, empêche les doubles envois et efface immédiatement 
     expect(options.headers.has('Authorization')).toBe(false);
     await act(async () => { respond({ ok: false, status: 401 }); });
     expect(screen.getByRole('button', { name: 'Se connecter' }).disabled).toBe(false);
+    expect(screen.getByLabelText('Adresse e-mail').readOnly).toBe(false);
 });
 
 it.each([
@@ -177,4 +188,31 @@ it('permet une nouvelle tentative après une panne réseau', async () => {
     await waitFor(() => {
         expect(screen.getByRole('alert').textContent).toBe('Adresse e-mail ou mot de passe incorrect');
     });
+});
+
+it.each([
+    { role: 'MERCHANT', permissions: [], from: '/merchant/articles?sort=name', expected: '/merchant/articles?sort=name' },
+    { role: 'MERCHANT', permissions: [], from: '/association', expected: '/merchant' },
+    { role: 'MERCHANT', permissions: [], from: '//example.org', expected: '/merchant' },
+    { role: 'ASSOCIATION', permissions: ['VALIDATE_MERCHANTS'], from: '/association/requests', expected: '/association/requests' },
+    { role: 'ASSOCIATION', permissions: ['VALIDATE_MERCHANTS'], from: '/merchant', expected: '/association' },
+    { role: 'ASSOCIATION', permissions: [], from: '/association/requests', expected: '/' },
+])('redirige $role vers $expected pour la destination $from', async ({ role, permissions, from, expected }) => {
+    vi.mocked(readSession).mockReturnValue({
+        token: 'opaque-session',
+        role,
+        permissions,
+        expiresAt: 2000000000000,
+        message: null,
+    });
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+        ok: true, status: 200, json: async () => ({ accessToken: 'opaque-session' }),
+    }));
+    renderLogin(from);
+    submitLogin();
+
+    const heading = expected.startsWith('/merchant') ? 'Espace commerçant'
+        : expected.startsWith('/association') ? 'Espace association' : 'Accueil';
+    await screen.findByRole('heading', { name: heading });
+    expect(screen.getByTestId('destination').textContent).toBe(expected);
 });

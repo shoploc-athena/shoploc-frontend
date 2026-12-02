@@ -53,7 +53,6 @@ export default function LoginPage() {
             email: fields.get('email'),
             password: fields.get('password'),
         });
-        fields.delete('password');
         form.elements.namedItem('password').value = '';
         try {
             const response = await api('/api/users/auth/login', {
@@ -78,9 +77,10 @@ export default function LoginPage() {
             const action = signedIn(result.accessToken);
             dispatch(action);
             form.reset();
-            const { role } = action.payload;
+            const { role, permissions } = action.payload;
             const home = role === 'MERCHANT' ? '/merchant'
-                : role === 'ASSOCIATION' ? '/association' : '/';
+                : role === 'ASSOCIATION' && permissions.includes('VALIDATE_MERCHANTS')
+                    ? '/association' : '/';
             const from = location.state?.from;
             const allowed = typeof from === 'string'
                 && ((role === 'MERCHANT' && /^\/merchant(?:\/|\?|$)/.test(from))
@@ -105,14 +105,14 @@ export default function LoginPage() {
                     <label htmlFor="login-email">Adresse e-mail</label>
                     <input id="login-email" name="email" type="email" autoComplete="username"
                         aria-describedby={error ? 'login-help login-error' : 'login-help'}
-                        aria-invalid={invalidCredentials || undefined} disabled={pending} required />
+                        aria-invalid={invalidCredentials || undefined} readOnly={pending} required />
                 </div>
                 <div>
                     <label htmlFor="login-password">Mot de passe</label>
                     <input id="login-password" name="password" type="password"
                         autoComplete="current-password"
                         aria-describedby={error ? 'login-help login-error' : 'login-help'}
-                        aria-invalid={invalidCredentials || undefined} disabled={pending} required />
+                        aria-invalid={invalidCredentials || undefined} readOnly={pending} required />
                 </div>
                 <button type="submit" disabled={pending}>
                     {pending ? 'Connexion en cours…' : 'Se connecter'}

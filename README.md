@@ -220,14 +220,15 @@ instead of guessing an account status. Refusal reasons are rendered as text,
 never as HTML. Missing refusal reasons are explicitly reported.
 
 Errors use `role="alert"`, receive focus, and are connected to both fields with
-`aria-describedby`. A `role="status"` live region announces loading. Fields and
-submission are disabled while a request is pending. The password is cleared
+`aria-describedby`. A `role="status"` live region announces loading. Fields are
+read-only and submission is disabled while a request is pending. The password is cleared
 from the field as soon as the request is prepared and is never placed in React
 or Redux state or browser storage; it is sent only in the login request body.
 
-On success, merchants enter `/merchant` and association accounts enter
-`/association`; a previously requested route within the same role's space is
-preserved. GLOP-143 route guards still enforce the association permission.
+On success, merchants enter `/merchant` and association accounts with
+`VALIDATE_MERCHANTS` enter `/association`; other accounts go to `/`. A previously
+requested route within the authorized role's space is preserved. GLOP-143 route
+guards still enforce the association permission.
 
 Login component tests exercise the account responses, literal refusal text,
 loading, retries, role destinations, password clearing, and axe audits.
