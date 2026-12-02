@@ -204,6 +204,37 @@ expiry, service `401` handling and axe audits. JWT decoding tests cover
 malformed, valid and expired tokens, built with the `makeToken` helper in
 `src/test/authToken.js` (unsigned, no secret).
 
+### Login and account status (GLOP-145)
+
+The login form distinguishes these responses from user-service:
+
+| Response | Message |
+|---|---|
+| `401` | Adresse e-mail ou mot de passe incorrect |
+| `403`, `ACCOUNT_PENDING`, request status `PENDING` | Votre demande est en cours de validation par l'association des commerçants. |
+| `403`, `ACCOUNT_PENDING`, request status `REFUSED` | Votre demande a été refusée. Motif : followed by the exact `refusalReason` |
+| `403`, `ACCOUNT_DISABLED` | Votre compte est désactivé. |
+
+Unknown responses and network failures display a generic connection error
+instead of guessing an account status. Refusal reasons are rendered as text,
+never as HTML. Missing refusal reasons are explicitly reported.
+
+Errors use `role="alert"`, receive focus, and are connected to both fields with
+`aria-describedby`. A `role="status"` live region announces loading. Fields and
+submission are disabled while a request is pending. The password is cleared
+from the field as soon as the request is prepared and is never placed in React
+or Redux state or browser storage; it is sent only in the login request body.
+
+On success, merchants enter `/merchant` and association accounts enter
+`/association`; a previously requested route within the same role's space is
+preserved. GLOP-143 route guards still enforce the association permission.
+
+Login component tests exercise the account responses, literal refusal text,
+loading, retries, role destinations, password clearing, and axe audits.
+They isolate JWT decoding with a mock and do not replace the remaining
+GLOP-143 tests of JWT decoding, protected routes and session expiration.
+Run `npm run lint`, `npm test`, and `npm run build` before submitting changes.
+
 ## Project status
 
 | Item | Status |
