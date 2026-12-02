@@ -200,8 +200,9 @@ In local development, Vite forwards `/api/users` to `http://localhost:8081`
 normally serves as the single API entry point.
 
 Component tests cover login errors, role and permission checks, logout, session
-expiry, service `401` handling and axe audits. Malformed tokens are rejected in
-tests; coverage for decoding valid and expired JWTs remains to be completed.
+expiry, service `401` handling and axe audits. JWT decoding tests cover
+malformed, valid and expired tokens, built with the `makeToken` helper in
+`src/test/authToken.js` (unsigned, no secret).
 
 ## Project status
 
