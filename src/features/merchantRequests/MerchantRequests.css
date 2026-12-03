@@ -1,0 +1,87 @@
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.request-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+    margin: 1rem 0;
+}
+
+.request-table {
+    width: 100%;
+    border-collapse: collapse;
+    background: #fff;
+}
+
+.request-table th,
+.request-table td {
+    padding: 0.65rem;
+    text-align: left;
+    border-bottom: 1px solid #d5ddd8;
+}
+
+.request-pagination {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem;
+    margin-top: 1rem;
+}
+
+.request-details {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 0.5rem 1.5rem;
+}
+
+.request-details dt {
+    font-weight: 600;
+}
+
+.request-details dd {
+    margin: 0;
+}
+
+.request-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin-top: 1rem;
+}
+
+.app-content form textarea {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 0.65rem;
+    font: inherit;
+    resize: vertical;
+}
+
+.field-counter {
+    margin: 0.25rem 0 0;
+    font-size: 0.9rem;
+}
+
+dialog {
+    width: calc(100% - 2rem);
+    max-width: 32rem;
+    padding: 1.5rem;
+    color: inherit;
+    background: #fff;
+    border: 2px solid #23332c;
+    border-radius: 0.5rem;
+}
+
+dialog::backdrop {
+    background: rgb(0 0 0 / 55%);
+}

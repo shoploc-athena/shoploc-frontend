@@ -2,6 +2,7 @@ import { configureStore } from '@reduxjs/toolkit';
 import productsReducer from '../features/products/productsSlice';
 import authReducer from '../features/auth/authSlice';
 import { createApiClient } from './apiClient';
+import merchantRequestsReducer from '../features/merchantRequests/merchantRequestsSlice';
 
 export function createAppStore() {
     let appStore;
@@ -13,6 +14,7 @@ export function createAppStore() {
         reducer: {
             products: productsReducer,
             auth: authReducer,
+            merchantRequests: merchantRequestsReducer,
         },
         devTools: false,
         middleware: (getDefaultMiddleware) => getDefaultMiddleware({
