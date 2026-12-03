@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { BrowserRouter, Link, Outlet, Route, Routes, useLocation } from 'react-router-dom';
 import Navigation from './app/Navigation';
 import LoginPage from './features/auth/LoginPage';
+import MerchantRegistrationPage from './features/auth/MerchantRegistrationPage';
 import ProtectedRoute from './features/auth/ProtectedRoute';
 import SessionManager from './features/auth/SessionManager';
 import OrderFlow from './features/orders/OrderFlow';
@@ -27,7 +28,7 @@ export default function App() {
         <Route element={<Layout />}>
           <Route index element={<Catalogue />} />
           <Route path="login" element={<LoginPage />} />
-          <Route path="register/merchant" element={<MerchantRegistration />} />
+          <Route path="register/merchant" element={<MerchantRegistrationPage />} />
           <Route element={<ProtectedRoute role="MERCHANT" />}>
             <Route path="merchant/*" element={<MerchantHome />} />
           </Route>
@@ -73,16 +74,6 @@ function MerchantHome() {
 
 function AssociationHome() {
   return <><h1>Espace association</h1><p>Bienvenue dans votre espace association.</p></>;
-}
-
-function MerchantRegistration() {
-  return (
-    <>
-      <h1>Inscrire mon commerce</h1>
-      <p>Le formulaire d’inscription sera intégré avec le parcours commerçant.</p>
-      <Link to="/login">J’ai déjà un compte</Link>
-    </>
-  );
 }
 
 function NotFound() {
