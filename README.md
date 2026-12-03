@@ -204,6 +204,52 @@ expiry, service `401` handling and axe audits. JWT decoding tests cover
 malformed, valid and expired tokens, built with the `makeToken` helper in
 `src/test/authToken.js` (unsigned, no secret).
 
+## Merchant articles (GLOP-150, partial implementation)
+
+The reusable article form and price helpers are being prepared independently of
+the connected merchant page. **`/merchant/articles` is not implemented yet**;
+the existing merchant landing page is unchanged.
+
+[ArticleForm](src/features/articles/ArticleForm.jsx) accepts an optional `article`,
+`onSubmit`, `onCancel`, `pending`, `error` and `nameError`. It prepares the existing
+article API payload without making network calls:
+
+- Creation: `name`, `description`, `priceCents`, `type`, `published`, and
+  `initialStock` for products only.
+- Update: `name`, `description`, `priceCents`, `published`, and the article's
+  `version`. Type is disabled, and no initial stock is sent.
+- The parent supplies asynchronous errors and loading state. `nameError` is
+  intended for `409 ARTICLE_NAME_ALREADY_USED` and is linked to the name field.
+- When changing the article being edited, mount the form with `key={article.id}`
+  so that unsaved fields from another article are not retained.
+
+[Price helpers](src/features/articles/prices.js) use decimal strings and integer
+arithmetic: `euroToCents("4,20")` returns `420`; `centsToEuro(420)` returns `"4,20"`
+for form fields. `formatPriceCents` uses French `Intl.NumberFormat` for currency
+display. More than two decimal places, negative values and amounts beyond
+JavaScript's exact integer range are rejected rather than rounded.
+
+The remaining integration depends on confirmed backend contracts:
+
+1. How to obtain the connected merchant's `storeId`.
+2. ST-08's stock update endpoint, request/response fields, and stock version.
+   The existing article response's `version` belongs to the article and must not
+   be used as a stock version.
+
+The connected list, pagination, publish/unpublish actions and inline stock
+updates remain to implement. No stock endpoint or successful stock update is
+simulated in this partial work.
+
+Run the focused tests with:
+
+```bash
+npm test -- src/features/articles/prices.test.js src/features/articles/ArticleForm.test.jsx
+```
+
+Then run the normal lint, full test suite and build. Component tests include
+axe audits of the form and its validation errors; this does not replace the
+future connected-page tests.
+
 ## Project status
 
 | Item | Status |
