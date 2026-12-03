@@ -68,16 +68,16 @@ it('announces invalid credentials after a login 401 and passes the axe audit', a
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 401 }));
     const { container } = renderAt('/login');
 
-    fireEvent.change(screen.getByLabelText('Adresse courriel'), {
+    fireEvent.change(screen.getByLabelText('Adresse e-mail'), {
         target: { value: 'merchant@example.test' },
     });
     fireEvent.change(screen.getByLabelText('Mot de passe'), {
         target: { value: 'password-for-test' },
     });
-    fireEvent.submit(screen.getByLabelText('Adresse courriel').closest('form'));
+    fireEvent.submit(screen.getByLabelText('Adresse e-mail').closest('form'));
 
     expect((await screen.findByRole('alert')).textContent)
-        .toBe('Adresse courriel ou mot de passe incorrect.');
+        .toBe('Adresse e-mail ou mot de passe incorrect');
     expect(fetch).toHaveBeenCalledTimes(1);
     expect(fetch.mock.calls[0][0]).toBe('/api/users/auth/login');
     expect(fetch.mock.calls[0][1].headers.get('Authorization')).toBeNull();
@@ -89,19 +89,20 @@ it('shows the refusal reason returned with a 403 account status', async () => {
         ok: false,
         status: 403,
         json: async () => ({
+            code: 'ACCOUNT_PENDING',
             merchantRequestStatus: 'REFUSED',
             refusalReason: 'Adresse du commerce non vérifiable.',
         }),
     }));
     renderAt('/login');
 
-    fireEvent.change(screen.getByLabelText('Adresse courriel'), {
+    fireEvent.change(screen.getByLabelText('Adresse e-mail'), {
         target: { value: 'merchant@example.test' },
     });
     fireEvent.change(screen.getByLabelText('Mot de passe'), {
         target: { value: 'password-for-test' },
     });
-    fireEvent.submit(screen.getByLabelText('Adresse courriel').closest('form'));
+    fireEvent.submit(screen.getByLabelText('Adresse e-mail').closest('form'));
 
     expect((await screen.findByRole('alert')).textContent)
         .toBe('Votre demande a été refusée. Motif : Adresse du commerce non vérifiable.');
@@ -137,13 +138,13 @@ it.each([
     const { store } = renderAt(path);
 
     await screen.findByRole('heading', { name: 'Se connecter' });
-    fireEvent.change(screen.getByLabelText('Adresse courriel'), {
+    fireEvent.change(screen.getByLabelText('Adresse e-mail'), {
         target: { value: 'merchant@example.test' },
     });
     fireEvent.change(screen.getByLabelText('Mot de passe'), {
         target: { value: 'password-for-test' },
     });
-    fireEvent.submit(screen.getByLabelText('Adresse courriel').closest('form'));
+    fireEvent.submit(screen.getByLabelText('Adresse e-mail').closest('form'));
 
     await screen.findByRole('heading', { name: heading });
     expect(window.location.pathname + window.location.search).toBe(expected);
