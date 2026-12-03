@@ -1,4 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { BrowserRouter, Link, Outlet, Route, Routes, useLocation } from 'react-router-dom';
+import Navigation from './app/Navigation';
+import LoginPage from './features/auth/LoginPage';
+import ProtectedRoute from './features/auth/ProtectedRoute';
+import SessionManager from './features/auth/SessionManager';
 import OrderFlow from './features/orders/OrderFlow';
 import ProductList from './features/products/ProductList';
 import StoreDetail from './features/stores/StoreDetail';
@@ -14,11 +19,74 @@ const DEMO_STORES = [
 ];
 
 export default function App() {
-  if (window.location.pathname.replace(/\/$/, '') === '/prototype/commande') {
-    return <OrderFlow />;
-  }
+  return (
+    <BrowserRouter>
+      <SessionManager />
+      <RouteFocus />
+      <Routes>
+        <Route element={<Layout />}>
+          <Route index element={<Catalogue />} />
+          <Route path="login" element={<LoginPage />} />
+          <Route path="register/merchant" element={<MerchantRegistration />} />
+          <Route element={<ProtectedRoute role="MERCHANT" />}>
+            <Route path="merchant/*" element={<MerchantHome />} />
+          </Route>
+          <Route element={<ProtectedRoute role="ASSOCIATION" permission="VALIDATE_MERCHANTS" />}>
+            <Route path="association/*" element={<AssociationHome />} />
+          </Route>
+          <Route path="*" element={<NotFound />} />
+        </Route>
+        <Route path="prototype/commande" element={<OrderFlow />} />
+      </Routes>
+    </BrowserRouter>
+  );
+}
 
-  return <Catalogue />;
+function RouteFocus() {
+  const { pathname } = useLocation();
+  const previousPath = useRef(pathname);
+  useEffect(() => {
+    if (previousPath.current === pathname) return;
+    previousPath.current = pathname;
+    const title = document.querySelector('main h1');
+    if (title) {
+      title.tabIndex = -1;
+      title.focus();
+    }
+  }, [pathname]);
+  return null;
+}
+
+function Layout() {
+  return (
+    <>
+      <a className="skip-link" href="#main-content">Aller au contenu</a>
+      <header><Navigation /></header>
+      <main id="main-content" tabIndex={-1} className="app-content"><Outlet /></main>
+    </>
+  );
+}
+
+function MerchantHome() {
+  return <><h1>Espace commerçant</h1><p>Bienvenue dans votre espace commerçant.</p></>;
+}
+
+function AssociationHome() {
+  return <><h1>Espace association</h1><p>Bienvenue dans votre espace association.</p></>;
+}
+
+function MerchantRegistration() {
+  return (
+    <>
+      <h1>Inscrire mon commerce</h1>
+      <p>Le formulaire d’inscription sera intégré avec le parcours commerçant.</p>
+      <Link to="/login">J’ai déjà un compte</Link>
+    </>
+  );
+}
+
+function NotFound() {
+  return <><h1>Page introuvable</h1><Link to="/">Retour à l’accueil</Link></>;
 }
 
 function Catalogue() {
@@ -26,7 +94,7 @@ function Catalogue() {
   const [selectedStore, setSelectedStore] = useState(null);
 
   return (
-      <main>
+      <>
         <h1>ShopLoc</h1>
         <nav aria-label="Sections principales">
           <button
@@ -49,7 +117,7 @@ function Catalogue() {
           >
             Commerces
           </button>
-          <a href="/prototype/commande">Prototype de commande</a>
+          <Link to="/prototype/commande">Prototype de commande</Link>
         </nav>
         {section === 'catalogue' && (
           <section aria-labelledby="catalogue-title">
@@ -81,6 +149,6 @@ function Catalogue() {
               )}
           </section>
         )}
-      </main>
+      </>
   );
 }

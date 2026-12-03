@@ -42,6 +42,7 @@ ShopLoc connects customers, local merchants, the city hall and the merchants' as
 | Build tool | Vite |
 | UI | React |
 | State management | Redux Toolkit |
+| Routing | React Router |
 | Offline support | Workbox (through `vite-plugin-pwa`) |
 | Tests | Vitest, Testing Library, axe-core |
 | Static analysis | ESLint |
@@ -155,6 +156,53 @@ This project follows the French [RGESN](https://ecoresponsable.numerique.gouv.fr
 ## Security
 
 See [SECURITY.md](SECURITY.md) to report a vulnerability. Dependencies and GitHub Actions are monitored by Dependabot, and secrets are protected by GitHub secret scanning.
+
+## Authentication and role navigation (GLOP-143)
+
+The login form calls `POST /api/users/auth/login` with `email` and `password` and
+reads the `accessToken` returned by user-service. Its JWT payload supplies `role`,
+`permissions`, and `exp` for display only: services remain responsible for
+validating signatures and enforcing authorization.
+
+The Redux `auth` slice stores the token in memory only. There is no browser
+storage, cookie persistence, or refresh token; reloading the application requires
+logging in again. Redux DevTools are disabled to avoid recording the token.
+Do not add request or Redux logging that exposes credentials.
+
+| Route | Access |
+|---|---|
+| `/`, `/login`, `/register/merchant` | Public |
+| `/prototype/commande` | Public, unchanged design prototype |
+| `/merchant/*` | `MERCHANT` |
+| `/association/*` | `ASSOCIATION` with `VALIDATE_MERCHANTS` |
+
+The registration route is currently an entry point, not a working registration
+form. The merchant and association landing pages are integration points for
+their respective journeys; they do not implement business operations.
+
+The shared client in [apiClient.js](src/app/apiClient.js) attaches the bearer to
+relative `/api/` requests and disables cookies, response caching, and redirects.
+A service `401` clears the current session and sends the user to `/login` with
+“Votre session a expiré”. A login `401` instead reports invalid credentials.
+For a refused merchant request (`403` with `merchantRequestStatus: "REFUSED"`),
+the login page displays the refusal reason returned by user-service.
+Responses from an older session cannot clear a newer session.
+The session is also cleared at JWT expiry, including when a suspended tab
+regains focus or visibility. Logout clears it explicitly.
+
+Navigation exposes only the appropriate role's entry point. Route changes move
+focus to the main heading, and the application layout provides a skip link.
+These controls do not replace backend authorization.
+
+In local development, Vite forwards `/api/users` to `http://localhost:8081`
+(user-service) and other `/api` paths, including `/api/products`, to
+`http://localhost:8080` (store-service). For full-stack integration, the gateway
+normally serves as the single API entry point.
+
+Component tests cover login errors, role and permission checks, logout, session
+expiry, service `401` handling and axe audits. JWT decoding tests cover
+malformed, valid and expired tokens, built with the `makeToken` helper in
+`src/test/authToken.js` (unsigned, no secret).
 
 ## Project status
 
