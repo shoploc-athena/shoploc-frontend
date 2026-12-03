@@ -5,10 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createAppStore } from '../../app/store';
 import { auditAccessibility } from '../../test/auditAccessibility';
 import LoginPage from './LoginPage';
-import { readSession } from './jwt';
-
-// These component tests isolate JWT decoding; they do not generate or verify JWTs.
-vi.mock('./jwt', () => ({ readSession: vi.fn() }));
+import { makeToken } from '../../test/authToken';
 
 function Destination({ title }) {
     const { pathname, search } = useLocation();
@@ -159,21 +156,17 @@ it.each([
     { role: 'MERCHANT', title: 'Espace commerçant' },
     { role: 'ASSOCIATION', title: 'Espace association' },
 ])('enregistre la session et redirige $role vers son espace', async ({ role, title }) => {
-    vi.mocked(readSession).mockReturnValue({
-        token: 'opaque-session',
+    const token = makeToken({
         role,
         permissions: role === 'ASSOCIATION' ? ['VALIDATE_MERCHANTS'] : [],
-        expiresAt: 2000000000000,
-        message: null,
     });
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
-        ok: true, status: 200, json: async () => ({ accessToken: 'opaque-session' }),
+        ok: true, status: 200, json: async () => ({ accessToken: token }),
     }));
     const { store } = renderLogin();
     submitLogin();
     await screen.findByRole('heading', { name: title });
-    expect(readSession).toHaveBeenCalledWith('opaque-session');
-    expect(store.getState().auth).toMatchObject({ token: 'opaque-session', role });
+    expect(store.getState().auth).toMatchObject({ token, role });
     expect(JSON.stringify(store.getState())).not.toContain('test-password');
 });
 
@@ -198,15 +191,9 @@ it.each([
     { role: 'ASSOCIATION', permissions: ['VALIDATE_MERCHANTS'], from: '/merchant', expected: '/association' },
     { role: 'ASSOCIATION', permissions: [], from: '/association/requests', expected: '/' },
 ])('redirige $role vers $expected pour la destination $from', async ({ role, permissions, from, expected }) => {
-    vi.mocked(readSession).mockReturnValue({
-        token: 'opaque-session',
-        role,
-        permissions,
-        expiresAt: 2000000000000,
-        message: null,
-    });
+    const token = makeToken({ role, permissions });
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
-        ok: true, status: 200, json: async () => ({ accessToken: 'opaque-session' }),
+        ok: true, status: 200, json: async () => ({ accessToken: token }),
     }));
     renderLogin(from);
     submitLogin();
@@ -215,4 +202,23 @@ it.each([
         : expected.startsWith('/association') ? 'Espace association' : 'Accueil';
     await screen.findByRole('heading', { name: heading });
     expect(screen.getByTestId('destination').textContent).toBe(expected);
+});
+
+it.each([
+    { label: 'invalide', token: 'not-a-token' },
+    { label: 'expiré', token: () => makeToken({ expiresInSeconds: -1 }) },
+])('refuse la connexion avec un jeton $label sans enregistrer de session', async ({ token }) => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        json: async () => ({ accessToken: typeof token === 'function' ? token() : token }),
+    }));
+    const { store } = renderLogin();
+    submitLogin();
+
+    expect((await screen.findByRole('alert')).textContent)
+        .toBe('La connexion est indisponible. Veuillez réessayer.');
+    expect(store.getState().auth.token).toBeNull();
+    expect(screen.getByRole('heading', { name: 'Se connecter' })).toBeDefined();
+    expect(screen.queryByTestId('destination')).toBeNull();
 });

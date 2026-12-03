@@ -232,8 +232,9 @@ guards still enforce the association permission.
 
 Login component tests exercise the account responses, literal refusal text,
 loading, retries, role destinations, password clearing, and axe audits.
-They isolate JWT decoding with a mock and do not replace the remaining
-GLOP-143 tests of JWT decoding, protected routes and session expiration.
+They use the real JWT decoder with the existing test-token helper, including
+invalid and expired login tokens. GLOP-143 tests also cover protected routes,
+session expiration and keeping tokens out of browser storage and console logs.
 Run `npm run lint`, `npm test`, and `npm run build` before submitting changes.
 
 ## Project status
