@@ -5,7 +5,7 @@ import { configureStore } from '@reduxjs/toolkit';
 import App from '../App';
 import { createAppStore } from './store';
 import { createApiClient } from './apiClient';
-import authReducer from '../features/auth/authSlice';
+import authReducer, { signedIn } from '../features/auth/authSlice';
 import { readSession } from '../features/auth/jwt';
 import productsReducer from '../features/products/productsSlice';
 import { auditAccessibility } from '../test/auditAccessibility';
@@ -112,6 +112,18 @@ it('redirige une personne non connectée vers la connexion pour une route proté
     renderAt('/merchant/articles?sort=name');
     await screen.findByRole('heading', { name: 'Se connecter' });
     expect(window.location.pathname).toBe('/login');
+});
+
+it('protège la page de profil et affiche le formulaire au commerçant connecté', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 404 }));
+    const store = createAppStore();
+    const token = makeToken({ role: 'MERCHANT' });
+    store.dispatch(signedIn(token));
+    renderAt('/merchant/store', store);
+
+    expect(await screen.findByRole('form', { name: 'Profil du commerce' })).toBeTruthy();
+    expect(fetch.mock.calls[0][0]).toBe('/api/stores/mine');
+    expect(fetch.mock.calls[0][1].headers.get('Authorization')).toBe(`Bearer ${token}`);
 });
 
 it.each([

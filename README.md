@@ -177,8 +177,23 @@ Do not add request or Redux logging that exposes credentials.
 | `/association/*` | `ASSOCIATION` with `VALIDATE_MERCHANTS` |
 
 The registration route is currently an entry point, not a working registration
-form. The merchant and association landing pages are integration points for
-their respective journeys; they do not implement business operations.
+form. The merchant landing page links to its store profile; the association
+landing page remains an integration point for its journey.
+
+### Merchant store profile (GLOP-147)
+
+The protected route `/merchant/store` provides the create/edit profile form. It
+loads `GET /api/stores/mine`, creates with `POST /api/stores`, and updates with
+`PUT /api/stores/{id}` using the returned `version`. The form validates the
+profile fields, announces errors and character counts accessibly, and asks the
+merchant to reload after a `409` conflict.
+
+The current `store-service` branch provides only the create endpoint; loading
+and updating require the pending `GET /api/stores/mine` and `PUT /api/stores/{id}`
+backend endpoints. The address and optional GPS coordinates are currently
+entered as form fields; replacing them with the FR-06 location selector remains
+dependent on GLOP-148. Component tests use mocked API responses, so end-to-end
+integration and browser accessibility checks remain outstanding.
 
 The shared client in [apiClient.js](src/app/apiClient.js) attaches the bearer to
 relative `/api/` requests and disables cookies, response caching, and redirects.
