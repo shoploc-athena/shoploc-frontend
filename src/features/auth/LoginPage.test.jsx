@@ -136,7 +136,8 @@ it('annonce le chargement, empêche les doubles envois et efface immédiatement 
     screen.getByLabelText('Adresse e-mail').focus();
     submitLogin();
     expect(screen.getByRole('status').textContent).toBe('Connexion en cours…');
-    expect(screen.getByRole('button', { name: 'Connexion en cours…' }).disabled).toBe(true);
+    expect(screen.getByRole('button', { name: 'Se connecter' }).disabled).toBe(true);
+    expect(screen.getAllByText('Connexion en cours…')).toHaveLength(1);
     expect(screen.getByLabelText('Mot de passe').value).toBe('');
     expect(screen.getByLabelText('Adresse e-mail').readOnly).toBe(true);
     expect(screen.getByLabelText('Mot de passe').readOnly).toBe(true);
@@ -176,7 +177,8 @@ it('permet une nouvelle tentative après une panne réseau', async () => {
         .mockResolvedValueOnce({ ok: false, status: 401 }));
     renderLogin();
     submitLogin();
-    await screen.findByRole('alert');
+    expect((await screen.findByRole('alert')).textContent)
+        .toBe('La connexion est indisponible. Veuillez réessayer.');
     submitLogin();
     await waitFor(() => {
         expect(screen.getByRole('alert').textContent).toBe('Adresse e-mail ou mot de passe incorrect');
@@ -198,8 +200,12 @@ it.each([
     renderLogin(from);
     submitLogin();
 
-    const heading = expected.startsWith('/merchant') ? 'Espace commerçant'
-        : expected.startsWith('/association') ? 'Espace association' : 'Accueil';
+    const headings = {
+        merchant: 'Espace commerçant',
+        association: 'Espace association',
+        '': 'Accueil',
+    };
+    const heading = headings[expected.split('/')[1]];
     await screen.findByRole('heading', { name: heading });
     expect(screen.getByTestId('destination').textContent).toBe(expected);
 });
@@ -221,4 +227,20 @@ it.each([
     expect(store.getState().auth.token).toBeNull();
     expect(screen.getByRole('heading', { name: 'Se connecter' })).toBeDefined();
     expect(screen.queryByTestId('destination')).toBeNull();
+});
+
+it('annonce une erreur française pour un 403 dont le corps n’est pas du JSON', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+        ok: false,
+        status: 403,
+        json: async () => { throw new SyntaxError('Unexpected token <'); },
+    }));
+    const { store } = renderLogin();
+    submitLogin();
+
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toBe('La connexion est indisponible. Veuillez réessayer.');
+    await waitFor(() => expect(document.activeElement).toBe(alert));
+    expect(store.getState().auth.token).toBeNull();
+    expect(screen.getByRole('button', { name: 'Se connecter' }).disabled).toBe(false);
 });

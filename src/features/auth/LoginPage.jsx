@@ -1,7 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { useDispatch, useSelector, useStore } from 'react-redux';
+import { useEffect, useRef, useState } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { createApiClient } from '../../app/apiClient';
 import { signedIn } from './authSlice';
 
 const UNAVAILABLE = 'La connexion est indisponible. Veuillez réessayer.';
@@ -29,8 +28,6 @@ export default function LoginPage() {
     const [pending, setPending] = useState(false);
     const submitting = useRef(false);
     const errorRef = useRef(null);
-    const store = useStore();
-    const api = useMemo(() => createApiClient(store), [store]);
     const dispatch = useDispatch();
     const navigate = useNavigate();
     const location = useLocation();
@@ -55,11 +52,11 @@ export default function LoginPage() {
         });
         form.elements.namedItem('password').value = '';
         try {
-            const response = await api('/api/users/auth/login', {
+            const response = await dispatch((_dispatch, _getState, { api }) => api('/api/users/auth/login', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body,
-            }, { anonymous: true });
+            }, { anonymous: true }));
             if (!response.ok) {
                 if (response.status === 401) {
                     setInvalidCredentials(true);
@@ -98,7 +95,7 @@ export default function LoginPage() {
         <>
             <h1>Se connecter</h1>
             <p id="login-help">Renseignez votre adresse e-mail et votre mot de passe.</p>
-            <p role="status">{pending ? 'Connexion en cours…' : message || location.state?.message}</p>
+            <p role="status">{pending ? 'Connexion en cours…' : message}</p>
             {error && <p id="login-error" role="alert" tabIndex={-1} ref={errorRef}>{error}</p>}
             <form onSubmit={submit} aria-busy={pending} aria-label="Connexion">
                 <div>
@@ -115,7 +112,7 @@ export default function LoginPage() {
                         aria-invalid={invalidCredentials || undefined} readOnly={pending} required />
                 </div>
                 <button type="submit" disabled={pending}>
-                    {pending ? 'Connexion en cours…' : 'Se connecter'}
+                    Se connecter
                 </button>
             </form>
             <p><Link to="/register/merchant">Inscrire mon commerce</Link></p>

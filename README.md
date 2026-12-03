@@ -220,7 +220,9 @@ instead of guessing an account status. Refusal reasons are rendered as text,
 never as HTML. Missing refusal reasons are explicitly reported.
 
 Errors use `role="alert"`, receive focus, and are connected to both fields with
-`aria-describedby`. A `role="status"` live region announces loading. Fields are
+`aria-describedby`. A `role="status"` live region announces loading; the submit
+button keeps its label to avoid repeating the announcement. Login requests use
+the shared API client injected into Redux thunks. Fields are
 read-only and submission is disabled while a request is pending. The password is cleared
 from the field as soon as the request is prepared and is never placed in React
 or Redux state or browser storage; it is sent only in the login request body.
@@ -230,7 +232,7 @@ On success, merchants enter `/merchant` and association accounts with
 requested route within the authorized role's space is preserved. GLOP-143 route
 guards still enforce the association permission.
 
-Login component tests exercise the account responses, literal refusal text,
+Login component tests exercise the account responses (including non-JSON `403` errors), literal refusal text,
 loading, retries, role destinations, password clearing, and axe audits.
 They use the real JWT decoder with the existing test-token helper, including
 invalid and expired login tokens. GLOP-143 tests also cover protected routes,
