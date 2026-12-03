@@ -9,6 +9,7 @@ import authReducer from '../features/auth/authSlice';
 import { readSession } from '../features/auth/jwt';
 import productsReducer from '../features/products/productsSlice';
 import { auditAccessibility } from '../test/auditAccessibility';
+import { makeToken } from '../test/authToken';
 
 function renderAt(path, store = createAppStore()) {
     window.history.replaceState(null, '', path);
@@ -32,6 +33,8 @@ afterEach(() => {
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
     vi.useRealTimers();
+    window.localStorage.clear();
+    window.sessionStorage.clear();
     window.history.replaceState(null, '', '/');
 });
 
@@ -108,7 +111,47 @@ it('redirige une personne non connectée vers la connexion pour une route proté
     renderAt('/merchant/articles?sort=name');
     await screen.findByRole('heading', { name: 'Se connecter' });
     expect(window.location.pathname).toBe('/login');
-    expect(window.history.state.usr.from).toBe('/merchant/articles?sort=name');
+});
+
+it.each([
+    { path: '/login', role: 'MERCHANT', permissions: [], expected: '/merchant', heading: 'Espace commerçant' },
+    { path: '/login', role: 'ASSOCIATION', permissions: ['VALIDATE_MERCHANTS'], expected: '/association', heading: 'Espace association' },
+    { path: '/merchant/articles?sort=name', role: 'MERCHANT', permissions: [], expected: '/merchant/articles?sort=name', heading: 'Espace commerçant' },
+    { path: '/association/requests?sort=date', role: 'ASSOCIATION', permissions: ['VALIDATE_MERCHANTS'], expected: '/association/requests?sort=date', heading: 'Espace association' },
+    { path: '/association/requests', role: 'MERCHANT', permissions: [], expected: '/merchant', heading: 'Espace commerçant' },
+    { path: '/merchant/articles', role: 'ASSOCIATION', permissions: ['VALIDATE_MERCHANTS'], expected: '/association', heading: 'Espace association' },
+    { path: '/association/requests', role: 'ASSOCIATION', permissions: [], expected: '/', heading: 'ShopLoc' },
+])('connecte $role depuis $path vers $expected sans persistance du jeton', async ({
+    path, role, permissions, expected, heading,
+}) => {
+    window.localStorage.clear();
+    window.sessionStorage.clear();
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+    const token = makeToken({ role, permissions });
+    vi.stubGlobal('fetch', vi.fn((url) => {
+        if (url === '/api/users/auth/login') {
+            return Promise.resolve({ ok: true, status: 200, json: async () => ({ accessToken: token }) });
+        }
+        return Promise.resolve({ ok: true, json: async () => [] });
+    }));
+    const { store } = renderAt(path);
+
+    await screen.findByRole('heading', { name: 'Se connecter' });
+    fireEvent.change(screen.getByLabelText('Adresse courriel'), {
+        target: { value: 'merchant@example.test' },
+    });
+    fireEvent.change(screen.getByLabelText('Mot de passe'), {
+        target: { value: 'password-for-test' },
+    });
+    fireEvent.submit(screen.getByLabelText('Adresse courriel').closest('form'));
+
+    await screen.findByRole('heading', { name: heading });
+    expect(window.location.pathname + window.location.search).toBe(expected);
+    expect(store.getState().auth).toMatchObject({ token, role, permissions });
+    expect(store.getState().auth.expiresAt).toBeGreaterThan(Date.now());
+    expect(window.localStorage.length).toBe(0);
+    expect(window.sessionStorage.length).toBe(0);
+    expect(JSON.stringify(log.mock.calls)).not.toContain(token);
 });
 
 it.each([
