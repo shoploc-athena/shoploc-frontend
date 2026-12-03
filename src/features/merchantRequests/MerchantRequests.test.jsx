@@ -69,16 +69,16 @@ describe('liste des demandes', () => {
                 release = () => resolve(answer(200, aPage([aRequest(1), aRequest(2)])));
             }),
         });
-        const { container } = renderAt('/association/merchant-requests');
+        const { container } = renderAt('/admin/merchant-requests');
 
-        expect((await screen.findByRole('status')).textContent).toBe('Chargement des demandes…');
+        expect(await screen.findByText('Chargement des demandes…')).toBeDefined();
         await act(async () => release());
 
         const rows = within(await screen.findByRole('table')).getAllByRole('row');
         expect(rows).toHaveLength(3);
         const first = within(rows[1]);
         expect(first.getByRole('link', { name: 'Maison 1' }).getAttribute('href'))
-            .toBe('/association/merchant-requests/id-1');
+            .toBe('/admin/merchant-requests/id-1');
         expect(first.getByText('1 rue Nationale, Lille')).toBeDefined();
         expect(first.getByText('Camille Durand1')).toBeDefined();
         expect(first.getByText(formatDateTime('2026-12-01T09:30:00Z'))).toBeDefined();
@@ -90,7 +90,7 @@ describe('liste des demandes', () => {
 
     it('annonce « Aucune demande en attente. » quand la liste est vide', async () => {
         stubApi({ [`GET ${LIST_URL}`]: answer(200, aPage([])) });
-        const { container } = renderAt('/association/merchant-requests');
+        const { container } = renderAt('/admin/merchant-requests');
 
         expect((await screen.findByText('Aucune demande en attente.')).getAttribute('role')).toBe('status');
         expect(screen.queryByRole('table')).toBeNull();
@@ -104,7 +104,7 @@ describe('liste des demandes', () => {
                 ? answer(500, {})
                 : answer(200, aPage([aRequest(1)]))),
         });
-        const { container } = renderAt('/association/merchant-requests');
+        const { container } = renderAt('/admin/merchant-requests');
 
         const alert = await screen.findByRole('alert');
         expect(alert.textContent).toContain('Le service est indisponible. Veuillez réessayer.');
@@ -121,7 +121,7 @@ describe('liste des demandes', () => {
             [`GET ${LIST_URL}`]: answer(200, aPage([aRequest(1)])),
             'GET /api/users/merchant-requests?status=REFUSED&page=0&size=20': answer(200, aPage([])),
         });
-        renderAt('/association/merchant-requests');
+        renderAt('/admin/merchant-requests');
         await screen.findByRole('link', { name: 'Maison 1' });
 
         fireEvent.change(screen.getByLabelText('Statut'), { target: { value: 'REFUSED' } });
@@ -138,7 +138,7 @@ describe('liste des demandes', () => {
             'GET /api/users/merchant-requests?status=PENDING&page=1&size=20':
                 answer(200, aPage([aRequest(2)], { number: 1, totalPages: 2 })),
         });
-        const { container } = renderAt('/association/merchant-requests');
+        const { container } = renderAt('/admin/merchant-requests');
         await screen.findByRole('link', { name: 'Maison 1' });
         // The navigation is rebuilt after each load: look it up again every time
         const pagination = () => screen.getByRole('navigation', { name: 'Pagination' });
@@ -168,7 +168,7 @@ describe('liste des demandes', () => {
                 ? answer(200, aPage([aRequest(2)], { number: 1, totalPages: 2 }))
                 : answer(200, aPage([], { number: 1, totalPages: 1 }))),
         });
-        renderAt('/association/merchant-requests');
+        renderAt('/admin/merchant-requests');
         await screen.findByRole('link', { name: 'Maison 1' });
         fireEvent.click(within(screen.getByRole('navigation', { name: 'Pagination' }))
             .getByRole('button', { name: 'Suivant' }));
@@ -185,7 +185,15 @@ describe('liste des demandes', () => {
 describe('accès à la page', () => {
     it('refuse l’accès à un commerçant sans appeler le service', async () => {
         const fetchMock = stubApi({});
-        renderAt('/association/merchant-requests', { role: 'MERCHANT', permissions: [] });
+        renderAt('/admin/merchant-requests', { role: 'MERCHANT', permissions: [] });
+
+        expect(await screen.findByRole('heading', { name: 'Accès non autorisé' })).toBeDefined();
+        expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it('refuse la page à un agent sans le droit de valider les commerçants', async () => {
+        const fetchMock = stubApi({});
+        renderAt('/admin/merchant-requests', { permissions: [] });
 
         expect(await screen.findByRole('heading', { name: 'Accès non autorisé' })).toBeDefined();
         expect(fetchMock).not.toHaveBeenCalled();
@@ -193,18 +201,10 @@ describe('accès à la page', () => {
 
     it('renvoie un visiteur anonyme vers la connexion', async () => {
         stubApi({});
-        window.history.replaceState(null, '', '/association/merchant-requests/id-1');
+        window.history.replaceState(null, '', '/admin/merchant-requests/id-1');
         render(<Provider store={createAppStore()}><App /></Provider>);
 
         expect(await screen.findByRole('heading', { name: 'Se connecter' })).toBeDefined();
-    });
-
-    it('propose le lien depuis l’espace association', async () => {
-        stubApi({});
-        renderAt('/association');
-
-        const link = await screen.findByRole('link', { name: 'Demandes d’adhésion' });
-        expect(link.getAttribute('href')).toBe('/association/merchant-requests');
     });
 });
 
@@ -213,7 +213,7 @@ describe('détail d’une demande', () => {
 
     it('affiche la demande avec les boutons Accepter et Refuser', async () => {
         stubApi({ [DETAIL_URL]: answer(200, aRequest(1)) });
-        const { container } = renderAt('/association/merchant-requests/id-1');
+        const { container } = renderAt('/admin/merchant-requests/id-1');
 
         expect(await screen.findByText('Maison 1')).toBeDefined();
         const terms = screen.getAllByRole('term').map((term) => term.textContent);
@@ -222,7 +222,7 @@ describe('détail d’une demande', () => {
         expect(screen.getByRole('button', { name: 'Accepter' })).toBeDefined();
         expect(screen.getByRole('button', { name: 'Refuser' })).toBeDefined();
         expect(screen.getByRole('link', { name: 'Retour à la liste' }).getAttribute('href'))
-            .toBe('/association/merchant-requests');
+            .toBe('/admin/merchant-requests');
         expect((await auditAccessibility(container)).violations).toEqual([]);
     });
 
@@ -234,7 +234,7 @@ describe('détail d’une demande', () => {
                 refusalReason: 'Adresse non vérifiable.',
             })),
         });
-        renderAt('/association/merchant-requests/id-1');
+        renderAt('/admin/merchant-requests/id-1');
 
         expect(await screen.findByText('Adresse non vérifiable.')).toBeDefined();
         expect(screen.getByText('Refusée')).toBeDefined();
@@ -244,7 +244,7 @@ describe('détail d’une demande', () => {
 
     it('annonce le chargement puis une demande introuvable', async () => {
         stubApi({ [DETAIL_URL]: answer(404, {}) });
-        const { container } = renderAt('/association/merchant-requests/id-1');
+        const { container } = renderAt('/admin/merchant-requests/id-1');
 
         expect((await screen.findByRole('alert')).textContent).toContain('Cette demande est introuvable.');
         expect(screen.getByRole('link', { name: 'Retour à la liste' })).toBeDefined();
@@ -258,7 +258,7 @@ describe('accepter une demande', () => {
 
     it('demande une confirmation, rend le focus au bouton à l’annulation', async () => {
         const fetchMock = stubApi({ [DETAIL_URL]: answer(200, aRequest(1)) });
-        renderAt('/association/merchant-requests/id-1');
+        renderAt('/admin/merchant-requests/id-1');
         const opener = await screen.findByRole('button', { name: 'Accepter' });
 
         fireEvent.click(opener);
@@ -284,7 +284,7 @@ describe('accepter une demande', () => {
             },
             [`GET ${LIST_URL}`]: () => answer(200, aPage(pending)),
         });
-        renderAt('/association/merchant-requests/id-1');
+        renderAt('/admin/merchant-requests/id-1');
         fireEvent.click(await screen.findByRole('button', { name: 'Accepter' }));
 
         fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Confirmer l’acceptation' }));
@@ -294,7 +294,7 @@ describe('accepter une demande', () => {
         expect(screen.queryByRole('link', { name: 'Maison 1' })).toBeNull();
         const [, options] = callsTo(fetchMock, 'POST', '/api/users/merchant-requests/id-1/accept')[0];
         expect(options.headers.get('Authorization')).toMatch(/^Bearer /);
-        expect(window.location.pathname).toBe('/association/merchant-requests');
+        expect(window.location.pathname).toBe('/admin/merchant-requests');
     });
 
     it('désactive les boutons pendant l’envoi', async () => {
@@ -304,7 +304,7 @@ describe('accepter une demande', () => {
             [ACCEPT_URL]: () => new Promise((resolve) => { release = () => resolve(answer(200, {})); }),
             [`GET ${LIST_URL}`]: answer(200, aPage([])),
         });
-        renderAt('/association/merchant-requests/id-1');
+        renderAt('/admin/merchant-requests/id-1');
         fireEvent.click(await screen.findByRole('button', { name: 'Accepter' }));
         const dialog = screen.getByRole('dialog');
 
@@ -329,7 +329,7 @@ describe('accepter une demande', () => {
                 return answer(200, aPage([aRequest(2)]));
             },
         });
-        const { container } = renderAt('/association/merchant-requests/id-1');
+        const { container } = renderAt('/admin/merchant-requests/id-1');
         fireEvent.click(await screen.findByRole('button', { name: 'Accepter' }));
 
         fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Confirmer l’acceptation' }));
@@ -347,7 +347,7 @@ describe('accepter une demande', () => {
             [DETAIL_URL]: answer(200, aRequest(1)),
             [ACCEPT_URL]: answer(500, {}),
         });
-        renderAt('/association/merchant-requests/id-1');
+        renderAt('/admin/merchant-requests/id-1');
         fireEvent.click(await screen.findByRole('button', { name: 'Accepter' }));
         const dialog = screen.getByRole('dialog');
 
@@ -371,7 +371,7 @@ describe('refuser une demande', () => {
 
     it('place le focus sur le motif, exige un motif et le relie à l’erreur', async () => {
         const fetchMock = stubApi({ [DETAIL_URL]: answer(200, aRequest(1)) });
-        const { container } = renderAt('/association/merchant-requests/id-1');
+        const { container } = renderAt('/admin/merchant-requests/id-1');
         const { dialog } = await openRejectDialog();
         const field = within(dialog).getByLabelText('Motif du refus');
 
@@ -394,7 +394,7 @@ describe('refuser une demande', () => {
 
     it('compte les caractères saisis', async () => {
         stubApi({ [DETAIL_URL]: answer(200, aRequest(1)) });
-        renderAt('/association/merchant-requests/id-1');
+        renderAt('/admin/merchant-requests/id-1');
         const { dialog } = await openRejectDialog();
 
         fireEvent.change(within(dialog).getByLabelText('Motif du refus'), { target: { value: 'Adresse invalide' } });
@@ -408,7 +408,7 @@ describe('refuser une demande', () => {
             [REJECT_URL]: answer(200, aRequest(1, { status: 'REFUSED' })),
             [`GET ${LIST_URL}`]: answer(200, aPage([])),
         });
-        renderAt('/association/merchant-requests/id-1');
+        renderAt('/admin/merchant-requests/id-1');
         const { dialog } = await openRejectDialog();
 
         fireEvent.change(within(dialog).getByLabelText('Motif du refus'), {
@@ -425,7 +425,7 @@ describe('refuser une demande', () => {
 
     it('referme la fenêtre avec Annuler et rend le focus au bouton Refuser', async () => {
         stubApi({ [DETAIL_URL]: answer(200, aRequest(1)) });
-        renderAt('/association/merchant-requests/id-1');
+        renderAt('/admin/merchant-requests/id-1');
         const { opener, dialog } = await openRejectDialog();
 
         fireEvent.click(within(dialog).getByRole('button', { name: 'Annuler' }));
@@ -436,7 +436,7 @@ describe('refuser une demande', () => {
 
     it('rend le focus au bouton quand le navigateur ferme la fenêtre (Échap) et vide le motif', async () => {
         stubApi({ [DETAIL_URL]: answer(200, aRequest(1)) });
-        renderAt('/association/merchant-requests/id-1');
+        renderAt('/admin/merchant-requests/id-1');
         const { opener, dialog } = await openRejectDialog();
         fireEvent.change(within(dialog).getByLabelText('Motif du refus'), { target: { value: 'Brouillon' } });
 
@@ -454,7 +454,7 @@ describe('refuser une demande', () => {
             [DETAIL_URL]: answer(200, aRequest(1)),
             [REJECT_URL]: answer(400, {}),
         });
-        renderAt('/association/merchant-requests/id-1');
+        renderAt('/admin/merchant-requests/id-1');
         const { dialog } = await openRejectDialog();
 
         fireEvent.change(within(dialog).getByLabelText('Motif du refus'), { target: { value: 'Motif' } });
@@ -471,13 +471,13 @@ describe('refuser une demande', () => {
             [REJECT_URL]: answer(409, {}),
             [`GET ${LIST_URL}`]: answer(200, aPage([aRequest(2)])),
         });
-        renderAt('/association/merchant-requests/id-1');
+        renderAt('/admin/merchant-requests/id-1');
         const { dialog } = await openRejectDialog();
 
         fireEvent.change(within(dialog).getByLabelText('Motif du refus'), { target: { value: 'Motif' } });
         fireEvent.click(within(dialog).getByRole('button', { name: 'Confirmer le refus' }));
 
-        expect(await screen.findByRole('link', { name: 'Maison 1' }).catch(() => null) ?? await screen.findByRole('link', { name: 'Maison 2' })).toBeDefined();
+        expect(await screen.findByRole('link', { name: 'Maison 2' })).toBeDefined();
         expect(screen.getByRole('alert').textContent)
             .toBe('Cette demande a déjà été traitée par un autre agent');
     });

@@ -22,7 +22,7 @@ function renderLogin(from) {
                     <Routes>
                         <Route path="/login" element={<main><LoginPage /></main>} />
                         <Route path="/merchant/*" element={<Destination title="Espace commerçant" />} />
-                        <Route path="/association/*" element={<Destination title="Espace association" />} />
+                        <Route path="/admin/*" element={<Destination title="Espace association" />} />
                         <Route path="/" element={<Destination title="Accueil" />} />
                     </Routes>
                 </MemoryRouter>
@@ -187,11 +187,11 @@ it('permet une nouvelle tentative après une panne réseau', async () => {
 
 it.each([
     { role: 'MERCHANT', permissions: [], from: '/merchant/articles?sort=name', expected: '/merchant/articles?sort=name' },
-    { role: 'MERCHANT', permissions: [], from: '/association', expected: '/merchant' },
+    { role: 'MERCHANT', permissions: [], from: '/admin', expected: '/merchant' },
     { role: 'MERCHANT', permissions: [], from: '//example.org', expected: '/merchant' },
-    { role: 'ASSOCIATION', permissions: ['VALIDATE_MERCHANTS'], from: '/association/requests', expected: '/association/requests' },
-    { role: 'ASSOCIATION', permissions: ['VALIDATE_MERCHANTS'], from: '/merchant', expected: '/association' },
-    { role: 'ASSOCIATION', permissions: [], from: '/association/requests', expected: '/' },
+    { role: 'ASSOCIATION', permissions: ['VALIDATE_MERCHANTS'], from: '/admin/merchant-requests', expected: '/admin/merchant-requests' },
+    { role: 'ASSOCIATION', permissions: ['VALIDATE_MERCHANTS'], from: '/merchant', expected: '/admin' },
+    { role: 'ASSOCIATION', permissions: [], from: '/admin/merchant-requests', expected: '/admin/merchant-requests' },
 ])('redirige $role vers $expected pour la destination $from', async ({ role, permissions, from, expected }) => {
     const token = makeToken({ role, permissions });
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
@@ -202,7 +202,7 @@ it.each([
 
     const headings = {
         merchant: 'Espace commerçant',
-        association: 'Espace association',
+        admin: 'Espace association',
         '': 'Accueil',
     };
     const heading = headings[expected.split('/')[1]];
