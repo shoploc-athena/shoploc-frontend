@@ -51,6 +51,18 @@ ShopLoc connects customers, local merchants, the city hall and the merchants' as
 
 ## Getting started
 
+### Public catalogue
+
+The home page (`/`) reads `GET /api/products` (store-service). The answer is a
+Spring Page: the catalogue shows its `content` (the first page, 20 articles).
+For each article:
+
+- the price from `priceCents`, formatted with `formatPriceCents`
+  (`src/features/articles/prices.js`, shared with GLOP-150): 420 gives `4,20 €`;
+- the first image (`loading="lazy"`, 96 × 96 reserved, `alt=""` because the
+  name is shown next to it), or a neutral placeholder;
+- « En rupture de stock » when `inStock` is false.
+
 ### GLOP-95 design prototype
 
 The home page (`/`) displays the API-connected catalogue. The link
