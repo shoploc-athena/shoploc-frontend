@@ -1,3 +1,15 @@
+import { formatPriceCents } from '../articles/prices';
+import './ProductCatalog.css';
+
+// Taille réservée pour l'image, pour que la liste ne bouge pas pendant le chargement
+const IMAGE_SIZE = 96;
+
+function displayPrice(priceCents) {
+    return Number.isSafeInteger(priceCents) && priceCents >= 0
+        ? formatPriceCents(priceCents)
+        : 'Prix non disponible';
+}
+
 export default function ProductCatalog({ items, status, error }) {
     if (status === 'idle' || status === 'loading') {
         return <p role="status" aria-live="polite">Chargement du catalogue…</p>;
@@ -12,12 +24,33 @@ export default function ProductCatalog({ items, status, error }) {
     }
 
     return (
-        <ul aria-label="Produits du catalogue">
-            {items.map((product) => (
-                <li key={product.id}>
-                    {product.name} : {product.price} €
-                </li>
-            ))}
+        <ul aria-label="Produits du catalogue" className="product-catalog">
+            {items.map((product) => {
+                const image = product.images?.[0];
+                return (
+                    <li key={product.id} className="product-card">
+                        {/* Image décorative : le nom du produit est affiché à côté */}
+                        {image ? (
+                            <img
+                                className="product-image"
+                                src={image.url}
+                                alt=""
+                                loading="lazy"
+                                width={IMAGE_SIZE}
+                                height={IMAGE_SIZE}
+                            />
+                        ) : (
+                            <div className="product-image product-image-placeholder" aria-hidden="true" />
+                        )}
+                        <div>
+                            <p className="product-title">{product.name} : {displayPrice(product.priceCents)}</p>
+                            {product.inStock === false && (
+                                <p className="product-out-of-stock">En rupture de stock</p>
+                            )}
+                        </div>
+                    </li>
+                );
+            })}
         </ul>
     );
 }

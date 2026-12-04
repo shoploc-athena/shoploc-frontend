@@ -5,6 +5,11 @@ import App from '../../App';
 import { auditAccessibility } from '../../test/auditAccessibility';
 import { createAppStore } from '../../app/store';
 
+// GET /api/products renvoie une Page Spring
+function catalogPage(content) {
+    return { content, totalPages: 1, totalElements: content.length, number: 0, size: 20 };
+}
+
 function renderCatalogue() {
     const store = createAppStore();
 
@@ -51,7 +56,7 @@ describe('catalogue connecté à l’API', () => {
         expect((await auditAccessibility(container)).violations).toEqual([]);
 
         await act(async () => {
-            completeRequest({ ok: true, json: async () => [] });
+            completeRequest({ ok: true, json: async () => catalogPage([]) });
         });
 
         expect(screen.getByRole('status').textContent).toContain('Aucun produit disponible');
@@ -60,7 +65,7 @@ describe('catalogue connecté à l’API', () => {
     it('affiche une liste vide après une réponse vide de l’API', async () => {
         vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
             ok: true,
-            json: async () => [],
+            json: async () => catalogPage([]),
         }));
         const { container } = renderCatalogue();
 
@@ -81,6 +86,11 @@ describe('catalogue connecté à l’API', () => {
             response: () => Promise.reject(new Error('Connexion interrompue')),
             message: 'Erreur : Connexion interrompue',
         },
+        {
+            label: 'réponse au format inattendu',
+            response: () => Promise.resolve({ ok: true, json: async () => ({ unexpected: true }) }),
+            message: 'Erreur : Format du catalogue inattendu',
+        },
     ])('annonce une $label sans laisser le chargement affiché', async ({ response, message }) => {
         vi.stubGlobal('fetch', vi.fn(response));
         const { container } = renderCatalogue();
@@ -93,13 +103,19 @@ describe('catalogue connecté à l’API', () => {
     it('affiche les produits renvoyés par l’API sans violation axe', async () => {
         vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
             ok: true,
-            json: async () => [{ id: 1, name: 'Pain au levain', price: 4.2 }],
+            json: async () => catalogPage([{
+                id: 'a1', storeId: 's1', storeName: 'Maison Levain', name: 'Pain au levain', description: null,
+                priceCents: 420, type: 'PRODUCT', inStock: false,
+                images: [{ id: 'i1', url: '/api/articles/a1/images/i1' }],
+            }]),
         }));
         const { container } = renderCatalogue();
 
         const products = await screen.findByRole('list', { name: 'Produits du catalogue' });
 
-        expect(products.textContent).toContain('Pain au levain : 4.2 €');
+        expect(products.textContent).toContain('Pain au levain : 4,20 €');
+        expect(products.textContent).toContain('En rupture de stock');
+        expect(products.querySelector('img').getAttribute('src')).toBe('/api/articles/a1/images/i1');
         expect(screen.getByRole('link', { name: 'Prototype de commande' }).getAttribute('href'))
             .toBe('/prototype/commande');
         expect(screen.queryByRole('status')).toBeNull();
@@ -109,7 +125,7 @@ describe('catalogue connecté à l’API', () => {
     it('permet de visiter une fiche commerce puis de revenir au catalogue connecté', async () => {
         vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
             ok: true,
-            json: async () => [],
+            json: async () => catalogPage([]),
         }));
         renderCatalogue();
 

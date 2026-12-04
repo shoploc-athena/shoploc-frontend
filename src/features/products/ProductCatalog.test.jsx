@@ -30,6 +30,23 @@ const catalogStates = [
     },
 ];
 
+// Format des articles renvoyés par GET /api/products (store-service)
+const products = [
+    {
+        id: 'a1', storeId: 's1', storeName: 'Maison Levain', name: 'Pain au levain', description: null,
+        priceCents: 420, type: 'PRODUCT', inStock: true,
+        images: [{ id: 'i1', url: '/api/articles/a1/images/i1' }, { id: 'i2', url: '/api/articles/a1/images/i2' }],
+    },
+    {
+        id: 'a2', storeId: 's1', storeName: 'Maison Levain', name: 'Confiture de fraises', description: null,
+        priceCents: 5, type: 'PRODUCT', inStock: false, images: [],
+    },
+    {
+        id: 'a3', storeId: 's2', storeName: 'Atelier Sucré', name: 'Atelier pâtisserie', description: null,
+        priceCents: 125000, type: 'SERVICE', inStock: true, images: [],
+    },
+];
+
 describe('ProductCatalog', () => {
     it.each(catalogStates)('affiche l’état $label et ne présente aucune violation axe', async (state) => {
         const { container } = render(
@@ -48,17 +65,61 @@ describe('ProductCatalog', () => {
         const { container } = render(
             <main>
                 <h1>Catalogue</h1>
-                <ProductCatalog
-                    status="succeeded"
-                    items={[{ id: 1, name: 'Pain au levain', price: 4.2 }]}
-                    error={null}
-                />
+                <ProductCatalog status="succeeded" items={products} error={null} />
             </main>,
         );
 
-        expect(screen.getByRole('list', { name: 'Produits du catalogue' }).textContent)
-            .toContain('Pain au levain : 4.2 €');
+        const [bread, jam, workshop] = screen.getAllByRole('listitem');
+        expect(bread.textContent).toContain('Pain au levain : 4,20 €');
+        expect(jam.textContent).toContain('Confiture de fraises : 0,05 €');
+        expect(workshop.textContent).toContain('Atelier pâtisserie : 1 250,00 €');
         const results = await auditAccessibility(container);
         expect(results.violations).toEqual([]);
+    });
+
+    it('affiche la première image en chargement différé, avec une taille réservée et un texte alternatif vide', () => {
+        const { container } = render(<ProductCatalog status="succeeded" items={products} error={null} />);
+
+        const images = container.querySelectorAll('img');
+        expect(images).toHaveLength(1);
+        expect(images[0].getAttribute('src')).toBe('/api/articles/a1/images/i1');
+        expect(images[0].getAttribute('alt')).toBe('');
+        expect(images[0].getAttribute('loading')).toBe('lazy');
+        expect(images[0].getAttribute('width')).toBe('96');
+        expect(images[0].getAttribute('height')).toBe('96');
+    });
+
+    it('affiche un espace réservé neutre et masqué aux lecteurs d’écran quand le produit n’a pas d’image', () => {
+        const { container } = render(<ProductCatalog status="succeeded" items={products} error={null} />);
+
+        const placeholders = container.querySelectorAll('.product-image-placeholder');
+        expect(placeholders).toHaveLength(2);
+        placeholders.forEach((placeholder) => {
+            expect(placeholder.getAttribute('aria-hidden')).toBe('true');
+            expect(placeholder.textContent).toBe('');
+        });
+    });
+
+    it('signale en texte uniquement les produits en rupture de stock', () => {
+        render(<ProductCatalog status="succeeded" items={products} error={null} />);
+
+        const [bread, jam, workshop] = screen.getAllByRole('listitem');
+        expect(jam.textContent).toContain('En rupture de stock');
+        expect(bread.textContent).not.toContain('rupture');
+        expect(workshop.textContent).not.toContain('rupture');
+    });
+
+    it('n’interrompt pas l’affichage si un prix manque ou est invalide', () => {
+        render(
+            <ProductCatalog
+                status="succeeded"
+                items={[{ id: 'x', name: 'Produit sans prix' }, { id: 'y', name: 'Prix décimal', priceCents: 4.2 }]}
+                error={null}
+            />,
+        );
+
+        const [missing, decimal] = screen.getAllByRole('listitem');
+        expect(missing.textContent).toContain('Produit sans prix : Prix non disponible');
+        expect(decimal.textContent).toContain('Prix décimal : Prix non disponible');
     });
 });
