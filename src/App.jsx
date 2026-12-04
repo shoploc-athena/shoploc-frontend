@@ -4,6 +4,8 @@ import Navigation from './app/Navigation';
 import LoginPage from './features/auth/LoginPage';
 import ProtectedRoute from './features/auth/ProtectedRoute';
 import SessionManager from './features/auth/SessionManager';
+import MerchantRequestDetail from './features/merchantRequests/MerchantRequestDetail';
+import MerchantRequestList from './features/merchantRequests/MerchantRequestList';
 import OrderFlow from './features/orders/OrderFlow';
 import ProductList from './features/products/ProductList';
 import StoreDetail from './features/stores/StoreDetail';
@@ -32,7 +34,12 @@ export default function App() {
             <Route path="merchant/*" element={<MerchantHome />} />
           </Route>
           <Route element={<ProtectedRoute role="ASSOCIATION" permission="VALIDATE_MERCHANTS" />}>
-            <Route path="association/*" element={<AssociationHome />} />
+              <Route path="association">
+                  <Route path="merchant-requests" element={<MerchantRequestList />} />
+                  <Route path="merchant-requests/:id" element={<MerchantRequestDetail />} />
+                  <Route index element={<AssociationHome />} />
+                  <Route path="*" element={<AssociationHome />} />
+              </Route>
           </Route>
           <Route path="*" element={<NotFound />} />
         </Route>
@@ -72,7 +79,13 @@ function MerchantHome() {
 }
 
 function AssociationHome() {
-  return <><h1>Espace association</h1><p>Bienvenue dans votre espace association.</p></>;
+    return (
+        <>
+            <h1>Espace association</h1>
+            <p>Bienvenue dans votre espace association.</p>
+            <p><Link to="/association/merchant-requests">Demandes d’adhésion</Link></p>
+        </>
+    );
 }
 
 function MerchantRegistration() {

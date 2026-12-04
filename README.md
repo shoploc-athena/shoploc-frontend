@@ -239,6 +239,36 @@ invalid and expired login tokens. GLOP-143 tests also cover protected routes,
 session expiration and keeping tokens out of browser storage and console logs.
 Run `npm run lint`, `npm test`, and `npm run build` before submitting changes.
 
+### Merchant requests screen (GLOP-146)
+
+Association agents with the `VALIDATE_MERCHANTS` permission review merchant requests under
+`/association/merchant-requests` (the existing route guard also keeps merchants out).
+
+| Route | Content |
+|---|---|
+| `/association/merchant-requests` | List with a status filter (`PENDING` by default) and pagination (20 per page) |
+| `/association/merchant-requests/:id` | Request details with the « Accepter » and « Refuser » buttons (only for `PENDING` requests) |
+
+API used (`user-service`, through the gateway):
+
+| Action | Call |
+|---|---|
+| List | `GET /api/users/merchant-requests?status=PENDING&page=0&size=20`, answer: the Spring Page `{ content: [...], totalPages, totalElements, ... }` (the nested `page: { ... }` form is also accepted) |
+| Details | `GET /api/users/merchant-requests/{id}` |
+| Accept | `POST /api/users/merchant-requests/{id}/accept` |
+| Refuse | `POST /api/users/merchant-requests/{id}/reject` with `{ "refusalReason": "..." }` (1 to 255 characters) |
+
+Accepting asks for a confirmation. Refusing opens a native `<dialog>` (`showModal()`) with a required
+reason limited to 255 characters and a character counter. The focus goes to the reason field, the
+Escape key closes the dialog and the focus returns to the button that opened it. An empty reason is
+reported with `role="alert"` and linked to the field with `aria-describedby`.
+
+If another agent already handled the request (`409`), the list shows « Cette demande a déjà été traitée
+par un autre agent » (`role="alert"`) and reloads itself. Loading and empty states use `role="status"`,
+errors use `role="alert"`. A late answer to an older list request never replaces the current list.
+
+jsdom does not implement `showModal()` and `close()`: `src/test/setup.js` adds a minimal version for the tests.
+
 ## Project status
 
 | Item | Status |
