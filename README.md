@@ -253,7 +253,7 @@ API used (`user-service`, through the gateway):
 
 | Action | Call |
 |---|---|
-| List | `GET /api/users/merchant-requests?status=PENDING&page=0&size=20`, answer `{ content: [...], page: { totalPages, ... } }` |
+| List | `GET /api/users/merchant-requests?status=PENDING&page=0&size=20`, answer: the Spring Page `{ content: [...], totalPages, totalElements, ... }` (the nested `page: { ... }` form is also accepted) |
 | Details | `GET /api/users/merchant-requests/{id}` |
 | Accept | `POST /api/users/merchant-requests/{id}/accept` |
 | Refuse | `POST /api/users/merchant-requests/{id}/reject` with `{ "refusalReason": "..." }` (1 to 255 characters) |

@@ -23,15 +23,16 @@ function failure(status) {
     return { kind: 'unavailable', message: MESSAGES.unavailable };
 }
 
-// The server answers with a Spring PagedModel: { content: [...], page: { totalPages, ... } }
+// user-service returns the Spring Page as is: { content: [...], totalPages, totalElements, ... }.
+// The nested form { content: [...], page: { totalPages, ... } } (PagedModel) is accepted too.
 function readPage(body) {
     if (!Array.isArray(body?.content)) {
         throw new Error('Unexpected list format');
     }
     return {
         items: body.content,
-        totalPages: body.page?.totalPages ?? 0,
-        totalElements: body.page?.totalElements ?? 0,
+        totalPages: body.page?.totalPages ?? body.totalPages ?? 0,
+        totalElements: body.page?.totalElements ?? body.totalElements ?? 0,
     };
 }
 

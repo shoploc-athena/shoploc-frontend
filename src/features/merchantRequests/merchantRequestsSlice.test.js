@@ -31,6 +31,17 @@ describe('liste des demandes', () => {
         });
     });
 
+    it('lit totalPages et totalElements à la racine de la Page Spring renvoyée par user-service', async () => {
+        const body = { content: [{ id: 'a' }], totalPages: 3, totalElements: 41, number: 0, size: 20 };
+        const store = makeStore(vi.fn().mockResolvedValue(json(200, body)));
+
+        await store.dispatch(fetchMerchantRequests({ status: 'PENDING', page: 0 }));
+
+        expect(store.getState().merchantRequests.list).toMatchObject({
+            status: 'success', items: [{ id: 'a' }], totalPages: 3, totalElements: 41,
+        });
+    });
+
     it.each([
         ['une réponse d’erreur', () => json(500, {})],
         ['un corps inattendu', () => json(200, { unexpected: true })],
