@@ -177,6 +177,15 @@ describe('compteur des demandes en attente', () => {
         expect(store.getState().merchantRequests.pending).toMatchObject({ status: 'success', count: 41 });
     });
 
+    it('lit le total à la racine de la Page Spring renvoyée par user-service', async () => {
+        const body = { content: [{ id: 'a' }], totalPages: 7, totalElements: 7, number: 0, size: 1 };
+        const store = makeStore(vi.fn().mockResolvedValue(json(200, body)));
+
+        await store.dispatch(fetchPendingCount());
+
+        expect(store.getState().merchantRequests.pending).toMatchObject({ status: 'success', count: 7 });
+    });
+
     it.each([
         ['une réponse d’erreur', () => Promise.resolve(json(500, {}))],
         ['un réseau coupé', () => Promise.reject(new TypeError('offline'))],
