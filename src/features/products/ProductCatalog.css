@@ -23,11 +23,12 @@
     object-fit: cover;
 }
 
+/* Couleurs de la charte, déclarées dans OrderFlow.css (importé par index.css) */
 .product-image-placeholder {
-    background: #e3e9e5;
+    background: var(--line);
 }
 
 .product-out-of-stock {
-    color: #9b2c1f;
+    color: var(--red);
     font-weight: 600;
 }

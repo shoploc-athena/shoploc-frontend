@@ -69,6 +69,8 @@ describe('ProductCatalog', () => {
             </main>,
         );
 
+        // Explicite : list-style: none retire la sémantique de liste dans Safari / VoiceOver
+        expect(screen.getByRole('list', { name: 'Produits du catalogue' }).getAttribute('role')).toBe('list');
         const [bread, jam, workshop] = screen.getAllByRole('listitem');
         expect(bread.textContent).toContain('Pain au levain : 4,20 €');
         expect(jam.textContent).toContain('Confiture de fraises : 0,05 €');

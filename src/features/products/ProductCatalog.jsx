@@ -23,8 +23,9 @@ export default function ProductCatalog({ items, status, error }) {
         return <p role="status">Aucun produit disponible pour le moment.</p>;
     }
 
+    // role="list" : avec list-style: none, Safari / VoiceOver n'annonce plus la liste
     return (
-        <ul aria-label="Produits du catalogue" className="product-catalog">
+        <ul role="list" aria-label="Produits du catalogue" className="product-catalog">
             {items.map((product) => {
                 const image = product.images?.[0];
                 return (
