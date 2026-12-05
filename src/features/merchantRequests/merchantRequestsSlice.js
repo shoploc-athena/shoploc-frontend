@@ -50,6 +50,21 @@ export const fetchMerchantRequests = createAsyncThunk(
     },
 );
 
+// Only the total matters for the admin home: ask for a single item
+export const fetchPendingCount = createAsyncThunk(
+    'merchantRequests/fetchPendingCount',
+    async (_arg, { extra, rejectWithValue }) => {
+        const query = new URLSearchParams({ status: 'PENDING', page: '0', size: '1' });
+        try {
+            const response = await extra.api(`${BASE_URL}?${query}`);
+            if (!response.ok) return rejectWithValue(failure(response.status).message);
+            return readPage(await response.json()).totalElements;
+        } catch {
+            return rejectWithValue(MESSAGES.unavailable);
+        }
+    },
+);
+
 export const fetchMerchantRequest = createAsyncThunk(
     'merchantRequests/fetchOne',
     async (id, { extra, rejectWithValue }) => {
@@ -96,6 +111,7 @@ const initialState = {
         filter: 'PENDING', error: null, requestId: null,
     },
     detail: { status: 'idle', request: null, error: null, requestId: null },
+    pending: { status: 'idle', count: 0, error: null, requestId: null },
     decision: { status: 'idle', error: null },
     // Message shown on the list after a decision: { kind: 'success' | 'conflict', text }
     notice: null,
@@ -134,6 +150,19 @@ const merchantRequestsSlice = createSlice({
                 if (state.list.requestId !== action.meta.requestId) return;
                 state.list.status = 'error';
                 state.list.error = action.payload ?? MESSAGES.unavailable;
+            })
+            .addCase(fetchPendingCount.pending, (state, action) => {
+                state.pending = { status: 'loading', count: 0, error: null, requestId: action.meta.requestId };
+            })
+            .addCase(fetchPendingCount.fulfilled, (state, action) => {
+                if (state.pending.requestId !== action.meta.requestId) return;
+                state.pending.status = 'success';
+                state.pending.count = action.payload;
+            })
+            .addCase(fetchPendingCount.rejected, (state, action) => {
+                if (state.pending.requestId !== action.meta.requestId) return;
+                state.pending.status = 'error';
+                state.pending.error = action.payload ?? MESSAGES.unavailable;
             })
             .addCase(fetchMerchantRequest.pending, (state, action) => {
                 state.detail = { status: 'loading', request: null, error: null, requestId: action.meta.requestId };

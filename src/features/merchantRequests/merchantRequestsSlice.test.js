@@ -1,7 +1,7 @@
 import { configureStore } from '@reduxjs/toolkit';
 import { describe, expect, it, vi } from 'vitest';
 import reducer, {
-    acceptMerchantRequest, fetchMerchantRequest, fetchMerchantRequests, filterChanged,
+    acceptMerchantRequest, fetchMerchantRequest, fetchMerchantRequests, fetchPendingCount, filterChanged,
     MESSAGES, pageChanged, rejectMerchantRequest,
 } from './merchantRequestsSlice';
 
@@ -163,5 +163,39 @@ describe('décisions', () => {
         await store.dispatch(acceptMerchantRequest('a'));
 
         expect(store.getState().merchantRequests.decision.error.kind).toBe('unavailable');
+    });
+});
+
+describe('compteur des demandes en attente', () => {
+    it('demande une seule demande en attente et garde le total', async () => {
+        const api = vi.fn().mockResolvedValue(json(200, PAGE));
+        const store = makeStore(api);
+
+        await store.dispatch(fetchPendingCount());
+
+        expect(api).toHaveBeenCalledWith('/api/users/merchant-requests?status=PENDING&page=0&size=1');
+        expect(store.getState().merchantRequests.pending).toMatchObject({ status: 'success', count: 41 });
+    });
+
+    it('lit le total à la racine de la Page Spring renvoyée par user-service', async () => {
+        const body = { content: [{ id: 'a' }], totalPages: 7, totalElements: 7, number: 0, size: 1 };
+        const store = makeStore(vi.fn().mockResolvedValue(json(200, body)));
+
+        await store.dispatch(fetchPendingCount());
+
+        expect(store.getState().merchantRequests.pending).toMatchObject({ status: 'success', count: 7 });
+    });
+
+    it.each([
+        ['une réponse d’erreur', () => Promise.resolve(json(500, {}))],
+        ['un réseau coupé', () => Promise.reject(new TypeError('offline'))],
+    ])('signale une erreur pour %s', async (_label, answer) => {
+        const store = makeStore(vi.fn().mockImplementation(answer));
+
+        await store.dispatch(fetchPendingCount());
+
+        expect(store.getState().merchantRequests.pending).toMatchObject({
+            status: 'error', error: MESSAGES.unavailable,
+        });
     });
 });

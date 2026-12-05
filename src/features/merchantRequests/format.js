@@ -27,4 +27,4 @@ export function formatDateTime(value) {
     return Number.isNaN(date.getTime()) ? '—' : dateFormat.format(date);
 }
 
-export const LIST_PATH = '/association/merchant-requests';
+export const LIST_PATH = '/admin/merchant-requests';
