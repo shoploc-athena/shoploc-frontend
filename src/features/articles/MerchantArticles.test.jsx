@@ -66,6 +66,7 @@ it('charge la liste privée et affiche les stocks, les états et les prix sans v
     expect(rows[1].textContent).toContain('4,20');
     expect(rows[1].textContent).toContain('4');
     expect(rows[1].textContent).toContain('2');
+    expect(within(rows[1]).getByRole('button', { name: 'Modifier le stock de Pain' }).textContent).toBe('Stock');
     expect(rows[2].textContent).toContain('Non publié');
     expect(within(rows[2]).getAllByText('—')).toHaveLength(2);
     expect(calls(fetchMock, '/api/stores/mine')[0][1].headers.get('Authorization')).toMatch(/^Bearer /);

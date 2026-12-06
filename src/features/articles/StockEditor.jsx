@@ -60,7 +60,7 @@ export default function StockEditor({ storeId, article, onUpdated, disabled, beg
     }
 
     if (state.status === 'idle') {
-        return <button type="button" disabled={disabled} onClick={load} aria-label={`Modifier le stock de ${article.name}`}>Modifier le stock</button>;
+        return <button type="button" disabled={disabled} onClick={load} aria-label={`Modifier le stock de ${article.name}`}>Stock</button>;
     }
     return (
         <div>

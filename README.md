@@ -310,8 +310,9 @@ unpublishing. Unpublishing sends an article update with `published: false` and
 the current article version; it does not delete the article.
 
 The store lookup depends on [store-service PR #37](https://github.com/shoploc-athena/store-service/pull/37)
-(GLOP-137), which is not yet merged. Until that endpoint is deployed, the real
-merchant journey cannot be validated end to end.
+(GLOP-137), which is merged. A local integration check covered article creation,
+publication, withdrawal, stock updates and a stock version conflict. Keyboard
+navigation and colour contrast still need browser verification.
 
 [ArticleForm](src/features/articles/ArticleForm.jsx) accepts an optional `article`,
 `onSubmit`, `onCancel`, `pending`, `error` and `nameError`. The page submits its
