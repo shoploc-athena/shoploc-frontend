@@ -4,6 +4,8 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { signedIn } from './authSlice';
 
 const UNAVAILABLE = 'La connexion est indisponible. Veuillez réessayer.';
+// First page of each role: a previously requested page is kept only inside this space
+const HOMES = { MERCHANT: '/merchant', ASSOCIATION: '/admin' };
 
 function accountError(details) {
     if (details?.code === 'ACCOUNT_DISABLED') {
@@ -74,14 +76,10 @@ export default function LoginPage() {
             const action = signedIn(result.accessToken);
             dispatch(action);
             form.reset();
-            const { role, permissions } = action.payload;
-            const home = role === 'MERCHANT' ? '/merchant'
-                : role === 'ASSOCIATION' && permissions.includes('VALIDATE_MERCHANTS')
-                    ? '/association' : '/';
+            const home = HOMES[action.payload.role] ?? '/';
             const from = location.state?.from;
-            const allowed = typeof from === 'string'
-                && ((role === 'MERCHANT' && /^\/merchant(?:\/|\?|$)/.test(from))
-                    || (home === '/association' && /^\/association(?:\/|\?|$)/.test(from)));
+            const allowed = typeof from === 'string' && home !== '/'
+                && new RegExp(`^${home}(?:/|\\?|$)`).test(from);
             navigate(allowed ? from : home, { replace: true });
         } catch {
             setError(UNAVAILABLE);
@@ -101,15 +99,15 @@ export default function LoginPage() {
                 <div>
                     <label htmlFor="login-email">Adresse e-mail</label>
                     <input id="login-email" name="email" type="email" autoComplete="username"
-                        aria-describedby={error ? 'login-help login-error' : 'login-help'}
-                        aria-invalid={invalidCredentials || undefined} readOnly={pending} required />
+                           aria-describedby={error ? 'login-help login-error' : 'login-help'}
+                           aria-invalid={invalidCredentials || undefined} readOnly={pending} required />
                 </div>
                 <div>
                     <label htmlFor="login-password">Mot de passe</label>
                     <input id="login-password" name="password" type="password"
-                        autoComplete="current-password"
-                        aria-describedby={error ? 'login-help login-error' : 'login-help'}
-                        aria-invalid={invalidCredentials || undefined} readOnly={pending} required />
+                           autoComplete="current-password"
+                           aria-describedby={error ? 'login-help login-error' : 'login-help'}
+                           aria-invalid={invalidCredentials || undefined} readOnly={pending} required />
                 </div>
                 <button type="submit" disabled={pending}>
                     Se connecter

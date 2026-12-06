@@ -7,6 +7,7 @@ import { createAppStore } from './store';
 import { createApiClient } from './apiClient';
 import authReducer, { signedIn } from '../features/auth/authSlice';
 import { readSession } from '../features/auth/jwt';
+import merchantRequestsReducer from '../features/merchantRequests/merchantRequestsSlice';
 import productsReducer from '../features/products/productsSlice';
 import { auditAccessibility } from '../test/auditAccessibility';
 import { makeToken } from '../test/authToken';
@@ -21,7 +22,7 @@ function renderAt(path, store = createAppStore()) {
 
 function storeWithSession(role, permissions = [], expiresAt = Date.now() + 60000) {
     return configureStore({
-        reducer: { auth: authReducer, products: productsReducer },
+        reducer: { auth: authReducer, products: productsReducer, merchantRequests: merchantRequestsReducer },
         preloadedState: {
             auth: { token: 'session-test', role, permissions, expiresAt, message: null },
         },
@@ -126,17 +127,29 @@ it('protège la page de profil et affiche le formulaire au commerçant connecté
     expect(fetch.mock.calls[0][1].headers.get('Authorization')).toBe(`Bearer ${token}`);
 });
 
+it('permet au commerçant de rejoindre son profil depuis son espace', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 404 }));
+    const store = createAppStore();
+    store.dispatch(signedIn(makeToken({ role: 'MERCHANT' })));
+    renderAt('/merchant', store);
+
+    fireEvent.click(screen.getByRole('link', { name: 'Gérer le profil du commerce' }));
+
+    expect(await screen.findByRole('form', { name: 'Profil du commerce' })).toBeTruthy();
+    expect(window.location.pathname).toBe('/merchant/store');
+});
+
 it.each([
     { path: '/login', role: 'MERCHANT', permissions: [], expected: '/merchant', heading: 'Espace commerçant' },
-    { path: '/login', role: 'ASSOCIATION', permissions: ['VALIDATE_MERCHANTS'], expected: '/association', heading: 'Espace association' },
+    { path: '/login', role: 'ASSOCIATION', permissions: ['VALIDATE_MERCHANTS'], expected: '/admin', heading: 'Accueil de l’administration' },
     { path: '/merchant/articles?sort=name', role: 'MERCHANT', permissions: [], expected: '/merchant/articles?sort=name', heading: 'Espace commerçant' },
-    { path: '/association/requests?sort=date', role: 'ASSOCIATION', permissions: ['VALIDATE_MERCHANTS'], expected: '/association/requests?sort=date', heading: 'Espace association' },
-    { path: '/association/requests', role: 'MERCHANT', permissions: [], expected: '/merchant', heading: 'Espace commerçant' },
-    { path: '/merchant/articles', role: 'ASSOCIATION', permissions: ['VALIDATE_MERCHANTS'], expected: '/association', heading: 'Espace association' },
-    { path: '/association/requests', role: 'ASSOCIATION', permissions: [], expected: '/', heading: 'ShopLoc' },
+    { path: '/admin/merchant-requests?status=REFUSED', role: 'ASSOCIATION', permissions: ['VALIDATE_MERCHANTS'], expected: '/admin/merchant-requests?status=REFUSED', heading: 'Demandes d’adhésion' },
+    { path: '/admin/merchant-requests', role: 'MERCHANT', permissions: [], expected: '/merchant', heading: 'Espace commerçant' },
+    { path: '/merchant/articles', role: 'ASSOCIATION', permissions: ['VALIDATE_MERCHANTS'], expected: '/admin', heading: 'Accueil de l’administration' },
+    { path: '/admin/merchant-requests', role: 'ASSOCIATION', permissions: [], expected: '/admin/merchant-requests', heading: 'Accès non autorisé' },
 ])('connecte $role depuis $path vers $expected sans persistance du jeton', async ({
-    path, role, permissions, expected, heading,
-}) => {
+                                                                                      path, role, permissions, expected, heading,
+                                                                                  }) => {
     window.localStorage.clear();
     window.sessionStorage.clear();
     const log = vi.spyOn(console, 'log').mockImplementation(() => {});
@@ -169,10 +182,12 @@ it.each([
 
 it.each([
     ['/merchant', 'MERCHANT', [], 'Espace commerçant'],
-    ['/association', 'ASSOCIATION', ['VALIDATE_MERCHANTS'], 'Espace association'],
+    ['/admin', 'ASSOCIATION', ['VALIDATE_MERCHANTS'], 'Accueil de l’administration'],
+    ['/admin', 'ASSOCIATION', [], 'Accueil de l’administration'],
     ['/merchant', 'ASSOCIATION', ['VALIDATE_MERCHANTS'], 'Accès non autorisé'],
-    ['/association', 'MERCHANT', [], 'Accès non autorisé'],
-    ['/association', 'ASSOCIATION', [], 'Accès non autorisé'],
+    ['/admin', 'MERCHANT', [], 'Accès non autorisé'],
+    ['/admin', 'CUSTOMER', [], 'Accès non autorisé'],
+    ['/admin/merchant-requests', 'ASSOCIATION', [], 'Accès non autorisé'],
 ])('applique les permissions pour %s et le rôle %s', async (path, role, permissions, heading) => {
     const { container } = renderAt(path, storeWithSession(role, permissions));
     expect(await screen.findByRole('heading', { name: heading })).toBeDefined();

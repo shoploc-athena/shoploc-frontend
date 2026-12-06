@@ -11,6 +11,8 @@ export default defineConfig({
       workbox: {
         // Ne jamais mettre les appels API en cache
         navigateFallbackDenylist: [/^\/api/],
+        // The admin area is loaded on demand: the service worker must not download it for customers
+        globIgnores: ['**/AdminArea-*'],
       },
       manifest: {
         name: 'ShopLoc',
