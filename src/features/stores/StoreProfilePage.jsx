@@ -112,7 +112,15 @@ export default function StoreProfilePage() {
     const [conflict, setConflict] = useState(false);
     const [statusMessage, setStatusMessage] = useState('');
     const [saving, setSaving] = useState(false);
+    const [editing, setEditing] = useState(true);
     const submitLock = useRef(false);
+    const editButtonRef = useRef(null);
+    const nameInputRef = useRef(null);
+
+    useEffect(() => {
+        if (editing) nameInputRef.current?.focus();
+        else editButtonRef.current?.focus();
+    }, [editing]);
 
     useEffect(() => {
         let current = true;
@@ -128,6 +136,7 @@ export default function StoreProfilePage() {
                     setProfile(null);
                     setForm(EMPTY_FORM);
                     setFieldErrors({});
+                    setConflict(false);
                     setLoadState('ready');
                     setStatusMessage('');
                     return;
@@ -139,6 +148,7 @@ export default function StoreProfilePage() {
                 setProfile({ id: store.id, version: store.version });
                 setForm(formFromStore(store));
                 setFieldErrors({});
+                setConflict(false);
                 setLoadState('ready');
                 setStatusMessage(loadAttempt > 0 ? 'Dernière version du profil chargée.' : '');
             } catch {
@@ -223,6 +233,7 @@ export default function StoreProfilePage() {
             setFieldErrors({});
             setConflict(false);
             setStatusMessage('Profil enregistré.');
+            setEditing(false);
         } catch {
             setErrorMessage('Impossible d’enregistrer le profil. Vérifiez votre connexion et réessayez.');
         } finally {
@@ -267,11 +278,18 @@ export default function StoreProfilePage() {
                     )}
                     {statusMessage && <p role="status">{statusMessage}</p>}
                     {errorMessage && <p role="alert">{errorMessage}</p>}
-                    <form aria-label="Profil du commerce" onSubmit={saveProfile} noValidate>
+                    {!editing && (
+                        <button type="button" ref={editButtonRef} onClick={() => {
+                            setStatusMessage('');
+                            setEditing(true);
+                        }}>Modifier le profil</button>
+                    )}
+                    {editing && <form aria-label="Profil du commerce" onSubmit={saveProfile} noValidate>
                         <label htmlFor="store-name">Nom du commerce</label>
                         <input
                             id="store-name"
                             name="name"
+                            ref={nameInputRef}
                             value={form.name}
                             onChange={(event) => updateField('name', event.target.value)}
                             maxLength={150}
@@ -396,7 +414,7 @@ export default function StoreProfilePage() {
                         <button type="submit" disabled={saving}>
                             {saving ? 'Enregistrement…' : 'Enregistrer le profil'}
                         </button>
-                    </form>
+                    </form>}
                 </>
             )}
         </section>

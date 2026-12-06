@@ -113,6 +113,12 @@ describe('StoreProfilePage', () => {
             pickupExpiryDelayMin: 60,
             version: 3,
         });
+        expect(screen.queryByRole('form', { name: 'Profil du commerce' })).toBeNull();
+        const editButton = screen.getByRole('button', { name: 'Modifier le profil' });
+        expect(document.activeElement).toBe(editButton);
+        fireEvent.click(editButton);
+        expect(screen.getByLabelText('Nom du commerce').value).toBe('Maison Levain Nord');
+        expect(document.activeElement).toBe(screen.getByLabelText('Nom du commerce'));
     });
 
     it('crée le profil, avec les champs facultatifs sous forme de null', async () => {
@@ -130,6 +136,9 @@ describe('StoreProfilePage', () => {
         submitForm();
 
         await screen.findByText('Profil enregistré.');
+        expect(screen.queryByRole('form', { name: 'Profil du commerce' })).toBeNull();
+        fireEvent.click(screen.getByRole('button', { name: 'Modifier le profil' }));
+        expect(screen.getByLabelText('Nom du commerce').value).toBe('Maison Levain');
         expect(fetch.mock.calls[1][0]).toBe('/api/stores');
         expect(fetch.mock.calls[1][1].method).toBe('POST');
         expect(JSON.parse(fetch.mock.calls[1][1].body)).toMatchObject({
@@ -141,11 +150,12 @@ describe('StoreProfilePage', () => {
         });
     });
 
-    it('conserve le message de conflit pendant le rechargement du profil', async () => {
+    it('conserve le conflit pendant le chargement puis le supprime après rechargement', async () => {
+        let finishReload;
         vi.stubGlobal('fetch', vi.fn()
             .mockResolvedValueOnce(response(200, existingStore))
             .mockResolvedValueOnce(response(409, {}))
-            .mockResolvedValueOnce(response(200, { ...existingStore, name: 'Nouvelle version', version: 4 })));
+            .mockImplementationOnce(() => new Promise((resolve) => { finishReload = resolve; })));
         renderPage();
         await screen.findByLabelText('Nom du commerce');
         fireEvent.change(screen.getByLabelText('Nom du commerce'), { target: { value: 'Modification locale' } });
@@ -154,11 +164,29 @@ describe('StoreProfilePage', () => {
         const conflict = await screen.findByRole('alert');
         expect(conflict.textContent).toContain('Ce profil a été modifié ailleurs.');
         fireEvent.click(screen.getByRole('button', { name: 'Recharger le profil' }));
+        expect(screen.getByRole('alert').textContent).toContain('Ce profil a été modifié ailleurs.');
+        finishReload(response(200, { ...existingStore, name: 'Nouvelle version', version: 4 }));
 
         await waitFor(() => expect(screen.getByLabelText('Nom du commerce').value).toBe('Nouvelle version'));
-        expect(screen.getByRole('alert').textContent).toContain('Rechargez la page pour voir la dernière version.');
+        expect(screen.queryByRole('alert')).toBeNull();
         expect(screen.getByRole('status').textContent).toBe('Dernière version du profil chargée.');
         expect(fetch).toHaveBeenCalledTimes(3);
+    });
+
+    it('conserve le conflit si le rechargement échoue', async () => {
+        vi.stubGlobal('fetch', vi.fn()
+            .mockResolvedValueOnce(response(200, existingStore))
+            .mockResolvedValueOnce(response(409, {}))
+            .mockRejectedValueOnce(new Error('offline')));
+        renderPage();
+        await screen.findByLabelText('Nom du commerce');
+        submitForm();
+
+        await screen.findByText('Ce profil a été modifié ailleurs. Rechargez la page pour voir la dernière version.');
+        fireEvent.click(screen.getByRole('button', { name: 'Recharger le profil' }));
+        expect(await screen.findByText('Impossible de charger le profil du commerce. Réessayez.')).toBeTruthy();
+        expect(screen.getByText('Ce profil a été modifié ailleurs. Rechargez la page pour voir la dernière version.'))
+            .toBeTruthy();
     });
 
     it('annonce les erreurs réseau et permet de réessayer', async () => {
@@ -188,6 +216,7 @@ describe('StoreProfilePage', () => {
 
         expect(await screen.findByText('Saisissez un nom de commerce valide (150 caractères maximum).'))
             .toBeTruthy();
+        expect(screen.getByRole('form', { name: 'Profil du commerce' })).toBeTruthy();
         expect(screen.getByLabelText('Nom du commerce').getAttribute('aria-invalid')).toBe('true');
         expect(screen.getByLabelText('Nom du commerce').getAttribute('aria-describedby'))
             .toContain('store-name-count-error');

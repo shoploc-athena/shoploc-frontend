@@ -186,11 +186,11 @@ The protected route `/merchant/store` provides the create/edit profile form. It
 loads `GET /api/stores/mine`, creates with `POST /api/stores`, and updates with
 `PUT /api/stores/{id}` using the returned `version`. The form validates the
 profile fields, announces errors and character counts accessibly, and asks the
-merchant to reload after a `409` conflict.
+merchant to reload after a `409` conflict. After a successful save, the form
+closes and can be reopened with “Modifier le profil”.
 
-The current `store-service` branch provides only the create endpoint; loading
-and updating require the pending `GET /api/stores/mine` and `PUT /api/stores/{id}`
-backend endpoints. The address and optional GPS coordinates are currently
+The create, load and update endpoints are available in the merged
+`store-service` GLOP-137 changes. The address and optional GPS coordinates are currently
 entered as form fields; replacing them with the FR-06 location selector remains
 dependent on GLOP-148. Component tests use mocked API responses, so end-to-end
 integration and browser accessibility checks remain outstanding.
