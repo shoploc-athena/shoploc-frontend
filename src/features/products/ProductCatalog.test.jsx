@@ -102,6 +102,34 @@ describe('ProductCatalog', () => {
         });
     });
 
+    it('n’affiche que les images servies par l’API, jamais une adresse externe', () => {
+        const { container } = render(
+            <ProductCatalog
+                status="succeeded"
+                items={[
+                    {
+                        id: 'x', name: 'Image externe', priceCents: 100, inStock: true,
+                        images: [
+                            { id: 'e1', url: 'https://tracker.example/pixel.png' },
+                            { id: 'e2', url: '//tracker.example/pixel.png' },
+                        ],
+                    },
+                    {
+                        id: 'y', name: 'Image locale en second', priceCents: 100, inStock: true,
+                        images: [{ id: 'e3', url: 'http://tracker.example/a.png' }, { id: 'l1', url: '/api/articles/y/images/l1' }],
+                    },
+                ]}
+                error={null}
+            />,
+        );
+
+        const [external, local] = screen.getAllByRole('listitem');
+        expect(external.querySelector('img')).toBeNull();
+        expect(external.querySelector('.product-image-placeholder')).not.toBeNull();
+        expect(local.querySelector('img').getAttribute('src')).toBe('/api/articles/y/images/l1');
+        expect(container.innerHTML).not.toContain('tracker.example');
+    });
+
     it('signale en texte uniquement les produits en rupture de stock', () => {
         render(<ProductCatalog status="succeeded" items={products} error={null} />);
 

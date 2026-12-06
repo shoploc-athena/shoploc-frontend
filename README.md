@@ -59,8 +59,10 @@ For each article:
 
 - the price from `priceCents`, formatted with `formatPriceCents`
   (`src/features/articles/prices.js`, shared with GLOP-150): 420 gives `4,20 €`;
-- the first image (`loading="lazy"`, 96 × 96 reserved, `alt=""` because the
-  name is shown next to it), or a neutral placeholder;
+- the first image served by the API (URL starting with `/api/`; an external
+  address is never loaded, so it cannot track visitors), with `loading="lazy"`,
+  96 × 96 reserved and `alt=""` because the name is shown next to it, or a
+  neutral placeholder;
 - « En rupture de stock » when `inStock` is false.
 
 ### GLOP-95 design prototype

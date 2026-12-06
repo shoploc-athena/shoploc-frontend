@@ -4,6 +4,12 @@ import './ProductCatalog.css';
 // Taille réservée pour l'image, pour que la liste ne bouge pas pendant le chargement
 const IMAGE_SIZE = 96;
 
+// Only images served by our API: an external address could be used to track visitors.
+// "//host/..." is excluded too, since it starts with "/" but points to another site.
+function firstApiImage(images) {
+    return images?.find((image) => typeof image?.url === 'string' && image.url.startsWith('/api/'));
+}
+
 function displayPrice(priceCents) {
     return Number.isSafeInteger(priceCents) && priceCents >= 0
         ? formatPriceCents(priceCents)
@@ -27,7 +33,7 @@ export default function ProductCatalog({ items, status, error }) {
     return (
         <ul role="list" aria-label="Produits du catalogue" className="product-catalog">
             {items.map((product) => {
-                const image = product.images?.[0];
+                const image = firstApiImage(product.images);
                 return (
                     <li key={product.id} className="product-card">
                         {/* Image décorative : le nom du produit est affiché à côté */}
