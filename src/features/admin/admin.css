@@ -1,0 +1,90 @@
+.admin-shell {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    color: var(--ink);
+    background: var(--canvas);
+}
+
+.admin-topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.75rem 1rem;
+    background: var(--surface);
+    border-bottom: 1px solid var(--line);
+}
+
+.admin-topbar p {
+    margin: 0;
+}
+
+.admin-brand {
+    margin-right: auto;
+    font-weight: 700;
+    color: var(--green-dark);
+}
+
+.admin-body {
+    display: flex;
+    flex: 1;
+    align-items: stretch;
+}
+
+.admin-sidebar {
+    flex: 0 0 15rem;
+    padding: 1rem;
+    background: var(--green-soft);
+    border-right: 1px solid var(--line);
+}
+
+.admin-sidebar[hidden] {
+    display: none;
+}
+
+.admin-sidebar ul {
+    display: grid;
+    gap: 0.25rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.admin-sidebar a {
+    display: block;
+    padding: 0.65rem 0.75rem;
+    color: var(--ink);
+    text-decoration: none;
+    border-left: 4px solid transparent;
+    border-radius: 0.25rem;
+}
+
+.admin-sidebar a:hover {
+    background: var(--surface);
+}
+
+/* The active entry is shown by a bar, a bold text and a background: not by the color alone */
+.admin-sidebar a[aria-current="page"] {
+    font-weight: 700;
+    background: var(--surface);
+    border-left-color: var(--green);
+}
+
+.admin-content {
+    flex: 1;
+    min-width: 0;
+    padding: 1.5rem;
+}
+
+@media (max-width: 40rem) {
+    .admin-body {
+        flex-direction: column;
+    }
+
+    .admin-sidebar {
+        flex-basis: auto;
+        border-right: 0;
+        border-bottom: 1px solid var(--line);
+    }
+}

@@ -1,5 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
-import { BrowserRouter, Link, Outlet, Route, Routes, useLocation } from 'react-router-dom';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import {
+    BrowserRouter, Link, Navigate, Outlet, Route, Routes, useLocation, useParams,
+} from 'react-router-dom';
 import Navigation from './app/Navigation';
 import LoginPage from './features/auth/LoginPage';
 import MerchantRegistrationPage from './features/auth/MerchantRegistrationPage';
@@ -10,136 +12,155 @@ import ProductList from './features/products/ProductList';
 import StoreDetail from './features/stores/StoreDetail';
 import StoreDirectory from './features/stores/StoreDirectory';
 
+// Loaded on demand, only once the route guard accepted the user: customers never download it
+const AdminArea = lazy(() => import('./features/admin/AdminArea'));
+
 const DEMO_STORES = [
-  {
-    id: 'maison-levain',
-    name: 'Maison Levain',
-    category: 'Boulangerie',
-    address: '12 rue Nationale',
-  },
+    {
+        id: 'maison-levain',
+        name: 'Maison Levain',
+        category: 'Boulangerie',
+        address: '12 rue Nationale',
+    },
 ];
 
 export default function App() {
-  return (
-    <BrowserRouter>
-      <SessionManager />
-      <RouteFocus />
-      <Routes>
-        <Route element={<Layout />}>
-          <Route index element={<Catalogue />} />
-          <Route path="login" element={<LoginPage />} />
-          <Route path="register/merchant" element={<MerchantRegistrationPage />} />
-          <Route element={<ProtectedRoute role="MERCHANT" />}>
-            <Route path="merchant/*" element={<MerchantHome />} />
-          </Route>
-          <Route element={<ProtectedRoute role="ASSOCIATION" permission="VALIDATE_MERCHANTS" />}>
-            <Route path="association/*" element={<AssociationHome />} />
-          </Route>
-          <Route path="*" element={<NotFound />} />
-        </Route>
-        <Route path="prototype/commande" element={<OrderFlow />} />
-      </Routes>
-    </BrowserRouter>
-  );
+    return (
+        <BrowserRouter>
+            <SessionManager />
+            <RouteFocus />
+            <Routes>
+                <Route element={<Layout />}>
+                    <Route index element={<Catalogue />} />
+                    <Route path="login" element={<LoginPage />} />
+                    <Route path="register/merchant" element={<MerchantRegistrationPage />} />
+                    <Route element={<ProtectedRoute role="MERCHANT" />}>
+                        <Route path="merchant/*" element={<MerchantHome />} />
+                    </Route>
+                    <Route path="*" element={<NotFound />} />
+                </Route>
+                <Route element={<ProtectedRoute role="ASSOCIATION" frame={Frame} />}>
+                    <Route
+                        path="admin/*"
+                        element={(
+                            <Suspense fallback={<p role="status">Chargement de l’espace d’administration…</p>}>
+                                <AdminArea />
+                            </Suspense>
+                        )}
+                    />
+                </Route>
+                <Route path="association/*" element={<AssociationRedirect />} />
+                <Route path="prototype/commande" element={<OrderFlow />} />
+            </Routes>
+        </BrowserRouter>
+    );
 }
 
 function RouteFocus() {
-  const { pathname } = useLocation();
-  const previousPath = useRef(pathname);
-  useEffect(() => {
-    if (previousPath.current === pathname) return;
-    previousPath.current = pathname;
-    const title = document.querySelector('main h1');
-    if (title) {
-      title.tabIndex = -1;
-      title.focus();
-    }
-  }, [pathname]);
-  return null;
+    const { pathname } = useLocation();
+    const previousPath = useRef(pathname);
+    useEffect(() => {
+        if (previousPath.current === pathname) return;
+        previousPath.current = pathname;
+        const title = document.querySelector('main h1');
+        if (title) {
+            title.tabIndex = -1;
+            title.focus();
+        }
+    }, [pathname]);
+    return null;
+}
+
+function Frame({ children }) {
+    return (
+        <>
+            <a className="skip-link" href="#main-content">Aller au contenu</a>
+            <header><Navigation /></header>
+            <main id="main-content" tabIndex={-1} className="app-content">{children}</main>
+        </>
+    );
 }
 
 function Layout() {
-  return (
-    <>
-      <a className="skip-link" href="#main-content">Aller au contenu</a>
-      <header><Navigation /></header>
-      <main id="main-content" tabIndex={-1} className="app-content"><Outlet /></main>
-    </>
-  );
+    return <Frame><Outlet /></Frame>;
+}
+
+// The association pages now live under /admin: keep the old addresses working
+function AssociationRedirect() {
+    const { '*': rest } = useParams();
+    const { search } = useLocation();
+    const suffix = rest ? `/${rest}` : '';
+    return <Navigate to={`/admin${suffix}${search}`} replace />;
 }
 
 function MerchantHome() {
-  return <><h1>Espace commerçant</h1><p>Bienvenue dans votre espace commerçant.</p></>;
-}
-
-function AssociationHome() {
-  return <><h1>Espace association</h1><p>Bienvenue dans votre espace association.</p></>;
+    return <><h1>Espace commerçant</h1><p>Bienvenue dans votre espace commerçant.</p></>;
 }
 
 function NotFound() {
-  return <><h1>Page introuvable</h1><Link to="/">Retour à l’accueil</Link></>;
+    return <><h1>Page introuvable</h1><Link to="/">Retour à l’accueil</Link></>;
 }
 
 function Catalogue() {
-  const [section, setSection] = useState('catalogue');
-  const [selectedStore, setSelectedStore] = useState(null);
+    const [section, setSection] = useState('catalogue');
+    const [selectedStore, setSelectedStore] = useState(null);
 
-  return (
-      <>
-        <h1>ShopLoc</h1>
-        <nav aria-label="Sections principales">
-          <button
-            type="button"
-            aria-current={section === 'catalogue' ? 'page' : undefined}
-            onClick={() => {
-              setSection('catalogue');
-              setSelectedStore(null);
-            }}
-          >
-            Catalogue
-          </button>
-          <button
-            type="button"
-            aria-current={section === 'stores' ? 'page' : undefined}
-            onClick={() => {
-              setSection('stores');
-              setSelectedStore(null);
-            }}
-          >
-            Commerces
-          </button>
-          <Link to="/prototype/commande">Prototype de commande</Link>
-        </nav>
-        {section === 'catalogue' && (
-          <section aria-labelledby="catalogue-title">
-            <h2 id="catalogue-title">Catalogue</h2>
-            <ProductList />
-          </section>
-        )}
-        {section === 'stores' && (
-          <section aria-labelledby="stores-title">
-            <h2 id="stores-title">Commerces de démonstration</h2>
-            {selectedStore
-              ? (
-                <StoreDetail
-                  store={selectedStore}
-                  status="success"
-                  error={null}
-                  onRetry={() => {}}
-                  onBack={() => setSelectedStore(null)}
-                />
-              )
-              : (
-                <StoreDirectory
-                  stores={DEMO_STORES}
-                  status="success"
-                  error={null}
-                  onRetry={() => {}}
-                  onSelect={setSelectedStore}
-                />
-              )}
-          </section>
-        )}
-      </>
-  );
+    return (
+        <>
+            <h1>ShopLoc</h1>
+            <nav aria-label="Sections principales">
+                <button
+                    type="button"
+                    aria-current={section === 'catalogue' ? 'page' : undefined}
+                    onClick={() => {
+                        setSection('catalogue');
+                        setSelectedStore(null);
+                    }}
+                >
+                    Catalogue
+                </button>
+                <button
+                    type="button"
+                    aria-current={section === 'stores' ? 'page' : undefined}
+                    onClick={() => {
+                        setSection('stores');
+                        setSelectedStore(null);
+                    }}
+                >
+                    Commerces
+                </button>
+                <Link to="/prototype/commande">Prototype de commande</Link>
+            </nav>
+            {section === 'catalogue' && (
+                <section aria-labelledby="catalogue-title">
+                    <h2 id="catalogue-title">Catalogue</h2>
+                    <ProductList />
+                </section>
+            )}
+            {section === 'stores' && (
+                <section aria-labelledby="stores-title">
+                    <h2 id="stores-title">Commerces de démonstration</h2>
+                    {selectedStore
+                        ? (
+                            <StoreDetail
+                                store={selectedStore}
+                                status="success"
+                                error={null}
+                                onRetry={() => {}}
+                                onBack={() => setSelectedStore(null)}
+                            />
+                        )
+                        : (
+                            <StoreDirectory
+                                stores={DEMO_STORES}
+                                status="success"
+                                error={null}
+                                onRetry={() => {}}
+                                onSelect={setSelectedStore}
+                            />
+                        )}
+                </section>
+            )}
+        </>
+    );
 }
