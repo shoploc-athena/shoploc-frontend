@@ -177,8 +177,7 @@ Do not add request or Redux logging that exposes credentials.
 | `/merchant/*` | `MERCHANT` |
 | `/admin/*` | `ASSOCIATION` (the merchant requests pages also need `VALIDATE_MERCHANTS`) |
 
-The registration route is currently an entry point, not a working registration
-form. The merchant landing page is an integration point for its journey; the admin
+The merchant landing page is an integration point for its journey; the admin
 area is described in the GLOP-156 section below.
 
 The shared client in [apiClient.js](src/app/apiClient.js) attaches the bearer to
@@ -300,15 +299,23 @@ public layout. The old `/association/**` addresses redirect to `/admin/**`.
 - **Account name:** the JWT has no name claim, so the top bar shows the account type (« Association »).
   Showing a name needs a `name` claim in the token (user-service).
 
-## Merchant articles (GLOP-150, partial implementation)
+## Merchant articles (GLOP-150)
 
-The reusable article form and price helpers are being prepared independently of
-the connected merchant page. **`/merchant/articles` is not implemented yet**;
-the existing merchant landing page is unchanged.
+The merchant area links to `/merchant/articles`, guarded by the `MERCHANT` role.
+It reads the connected store from `GET /api/stores/mine`, then lists the owner's
+articles from `GET /api/stores/{storeId}/articles?page=0&size=20`. The list
+includes unpublished articles and product stock quantities; services have no stock.
+The page provides pagination, loading and error states, creation, editing and
+unpublishing. Unpublishing sends an article update with `published: false` and
+the current article version; it does not delete the article.
+
+The store lookup depends on [store-service PR #37](https://github.com/shoploc-athena/store-service/pull/37)
+(GLOP-137), which is not yet merged. Until that endpoint is deployed, the real
+merchant journey cannot be validated end to end.
 
 [ArticleForm](src/features/articles/ArticleForm.jsx) accepts an optional `article`,
-`onSubmit`, `onCancel`, `pending`, `error` and `nameError`. It prepares the existing
-article API payload without making network calls:
+`onSubmit`, `onCancel`, `pending`, `error` and `nameError`. The page submits its
+payload through the shared authenticated API client:
 
 - Creation: `name`, `description`, `priceCents`, `type`, `published`, and
   `initialStock` for products only.
@@ -325,26 +332,56 @@ for form fields. `formatPriceCents` uses French `Intl.NumberFormat` for currency
 display. More than two decimal places, negative values and amounts beyond
 JavaScript's exact integer range are rejected rather than rounded.
 
-The remaining integration depends on confirmed backend contracts:
-
-1. How to obtain the connected merchant's `storeId`.
-2. ST-08's stock update endpoint, request/response fields, and stock version.
-   The existing article response's `version` belongs to the article and must not
-   be used as a stock version.
-
-The connected list, pagination, publish/unpublish actions and inline stock
-updates remain to implement. No stock endpoint or successful stock update is
-simulated in this partial work.
+For a product, opening the stock editor first reads
+`GET /api/stores/{storeId}/articles/{articleId}/stock`. Updating the available
+quantity sends `PUT` to the same URL with `availableQuantity` and the stock
+response's `version`, not the article version. A `STALE_STOCK_VERSION` conflict
+requires reloading the stock before retrying. Name and article-version conflicts
+are also reported explicitly.
 
 Run the focused tests with:
 
 ```bash
-npm test -- src/features/articles/prices.test.js src/features/articles/ArticleForm.test.jsx
+npm test -- src/features/articles/prices.test.js src/features/articles/ArticleForm.test.jsx src/features/articles/MerchantArticles.test.jsx
 ```
 
 Then run the normal lint, full test suite and build. Component tests include
-axe audits of the form and its validation errors; this does not replace the
-future connected-page tests.
+axe audits of the form, validation errors and connected page. These mocked
+tests do not replace a real integration test after GLOP-137 is deployed.
+
+## Merchant registration (GLOP-144)
+
+The public `/register/merchant` page calls `POST /api/users/merchants`
+anonymously with `firstName`, `lastName`, `email`, `password`, `storeName` and
+`storeAddress`. A `201` shows the pending-approval confirmation without logging
+in or changing the current session.
+
+The form checks required fields and the server's length limits: 100 characters
+for names, 255 for email and store address, and 150 for store name. Email format
+is checked by the browser; the server remains authoritative. Passwords must have
+12 to 72 characters and at most 72 UTF-8 bytes, including when using accents or
+supplementary characters.
+
+Passwords are never put in React/Redux state or browser storage. The password
+field is cleared and masked as soon as a valid request is sent. On failure,
+other fields remain filled, but the password must be entered again before
+retrying. The form explains this behavior.
+
+A `409` marks the email field as already used. A `400` maps the backend's
+`errors: [{ field, message }]` to the corresponding fields using French
+constraint descriptions rather than displaying the server's English messages.
+Unknown validation fields still produce an explicit general error. Network,
+service and invalid-response errors are announced without showing confirmation.
+There is no automatic retry of this account-creation request.
+
+The form has a focused error summary, linked field errors, loading announcements,
+a password visibility toggle and disabled controls while sending. Component
+tests cover the public route, payload, confirmation without authentication,
+validation boundaries (including UTF-8), double submission, errors, retry and
+axe audits. Manual keyboard and browser contrast checks remain necessary.
+
+For local registration, the gateway/Vite API target must also route
+`/api/users/merchants` to user-service.
 
 ## Project status
 
