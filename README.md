@@ -177,9 +177,8 @@ Do not add request or Redux logging that exposes credentials.
 | `/merchant/*` | `MERCHANT` |
 | `/admin/*` | `ASSOCIATION` (the merchant requests pages also need `VALIDATE_MERCHANTS`) |
 
-The registration route is currently an entry point, not a working registration
-form. The merchant landing page links to its store profile; the admin area is
-described in the GLOP-156 section below.
+The merchant landing page links to its store profile; the admin area is described
+in the GLOP-156 section below.
 
 ### Merchant store profile (GLOP-147)
 
@@ -195,7 +194,6 @@ backend endpoints. The address and optional GPS coordinates are currently
 entered as form fields; replacing them with the FR-06 location selector remains
 dependent on GLOP-148. Component tests use mocked API responses, so end-to-end
 integration and browser accessibility checks remain outstanding.
-
 The shared client in [apiClient.js](src/app/apiClient.js) attaches the bearer to
 relative `/api/` requests and disables cookies, response caching, and redirects.
 A service `401` clears the current session and sends the user to `/login` with
@@ -314,6 +312,40 @@ public layout. The old `/association/**` addresses redirect to `/admin/**`.
   permissions) to `menu.js`.
 - **Account name:** the JWT has no name claim, so the top bar shows the account type (« Association »).
   Showing a name needs a `name` claim in the token (user-service).
+
+### Merchant registration (GLOP-144)
+
+The public `/register/merchant` page calls `POST /api/users/merchants`
+anonymously with `firstName`, `lastName`, `email`, `password`, `storeName` and
+`storeAddress`. A `201` shows the pending-approval confirmation without logging
+in or changing the current session.
+
+The form checks required fields and the server's length limits: 100 characters
+for names, 255 for email and store address, and 150 for store name. Email format
+is checked by the browser; the server remains authoritative. Passwords must have
+12 to 72 characters and at most 72 UTF-8 bytes, including when using accents or
+supplementary characters.
+
+Passwords are never put in React/Redux state or browser storage. The password
+field is cleared and masked as soon as a valid request is sent. On failure,
+other fields remain filled, but the password must be entered again before
+retrying. The form explains this behavior.
+
+A `409` marks the email field as already used. A `400` maps the backend's
+`errors: [{ field, message }]` to the corresponding fields using French
+constraint descriptions rather than displaying the server's English messages.
+Unknown validation fields still produce an explicit general error. Network,
+service and invalid-response errors are announced without showing confirmation.
+There is no automatic retry of this account-creation request.
+
+The form has a focused error summary, linked field errors, loading announcements,
+a password visibility toggle and disabled controls while sending. Component
+tests cover the public route, payload, confirmation without authentication,
+validation boundaries (including UTF-8), double submission, errors, retry and
+axe audits. Manual keyboard and browser contrast checks remain necessary.
+
+For local registration, the gateway/Vite API target must also route
+`/api/users/merchants` to user-service.
 
 ## Project status
 
