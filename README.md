@@ -107,6 +107,7 @@ shoploc-frontend
 ├── src/
 │   ├── app/                  # Redux store
 │   ├── features/             # One folder per feature (slice, components, tests)
+│   │   ├── admin/            # Admin layout, menu and home (loaded on demand)
 │   │   ├── products/
 │   │   └── stores/
 │   ├── test/                 # Shared Vitest setup and axe audit helper
@@ -174,11 +175,11 @@ Do not add request or Redux logging that exposes credentials.
 | `/`, `/login`, `/register/merchant` | Public |
 | `/prototype/commande` | Public, unchanged design prototype |
 | `/merchant/*` | `MERCHANT` |
-| `/association/*` | `ASSOCIATION` with `VALIDATE_MERCHANTS` |
+| `/admin/*` | `ASSOCIATION` (the merchant requests pages also need `VALIDATE_MERCHANTS`) |
 
 The registration route is currently an entry point, not a working registration
-form. The merchant and association landing pages are integration points for
-their respective journeys; they do not implement business operations.
+form. The merchant landing page is an integration point for its journey; the admin
+area is described in the GLOP-156 section below.
 
 The shared client in [apiClient.js](src/app/apiClient.js) attaches the bearer to
 relative `/api/` requests and disables cookies, response caching, and redirects.
@@ -203,6 +204,101 @@ Component tests cover login errors, role and permission checks, logout, session
 expiry, service `401` handling and axe audits. JWT decoding tests cover
 malformed, valid and expired tokens, built with the `makeToken` helper in
 `src/test/authToken.js` (unsigned, no secret).
+
+### Login and account status (GLOP-145)
+
+The login form distinguishes these responses from user-service:
+
+| Response | Message |
+|---|---|
+| `401` | Adresse e-mail ou mot de passe incorrect |
+| `403`, `ACCOUNT_PENDING`, request status `PENDING` | Votre demande est en cours de validation par l'association des commerçants. |
+| `403`, `ACCOUNT_PENDING`, request status `REFUSED` | Votre demande a été refusée. Motif : followed by the exact `refusalReason` |
+| `403`, `ACCOUNT_DISABLED` | Votre compte est désactivé. |
+
+Unknown responses and network failures display a generic connection error
+instead of guessing an account status. Refusal reasons are rendered as text,
+never as HTML. Missing refusal reasons are explicitly reported.
+
+Errors use `role="alert"`, receive focus, and are connected to both fields with
+`aria-describedby`. A `role="status"` live region announces loading; the submit
+button keeps its label to avoid repeating the announcement. Login requests use
+the shared API client injected into Redux thunks. Fields are
+read-only and submission is disabled while a request is pending. The password is cleared
+from the field as soon as the request is prepared and is never placed in React
+or Redux state or browser storage; it is sent only in the login request body.
+
+On success, merchants enter `/merchant` and association accounts enter `/admin`;
+other accounts go to `/`. A previously requested route within the authorized role's
+space is preserved. Route guards still enforce the role and the permissions.
+
+Login component tests exercise the account responses (including non-JSON `403` errors), literal refusal text,
+loading, retries, role destinations, password clearing, and axe audits.
+They use the real JWT decoder with the existing test-token helper, including
+invalid and expired login tokens. GLOP-143 tests also cover protected routes,
+session expiration and keeping tokens out of browser storage and console logs.
+Run `npm run lint`, `npm test`, and `npm run build` before submitting changes.
+
+### Merchant requests screen (GLOP-146)
+
+Association agents with the `VALIDATE_MERCHANTS` permission review merchant requests under
+`/admin/merchant-requests` (the route guard keeps customers and merchants out).
+
+| Route | Content |
+|---|---|
+| `/admin/merchant-requests` | List with a status filter (`PENDING` by default) and pagination (20 per page) |
+| `/admin/merchant-requests/:id` | Request details with the « Accepter » and « Refuser » buttons (only for `PENDING` requests) |
+
+API used (`user-service`, through the gateway):
+
+| Action | Call |
+|---|---|
+| List | `GET /api/users/merchant-requests?status=PENDING&page=0&size=20`, answer: the Spring Page `{ content: [...], totalPages, totalElements, ... }` (the nested `page: { ... }` form is also accepted) |
+| Details | `GET /api/users/merchant-requests/{id}` |
+| Accept | `POST /api/users/merchant-requests/{id}/accept` |
+| Refuse | `POST /api/users/merchant-requests/{id}/reject` with `{ "refusalReason": "..." }` (1 to 255 characters) |
+
+Accepting asks for a confirmation. Refusing opens a native `<dialog>` (`showModal()`) with a required
+reason limited to 255 characters and a character counter. The focus goes to the reason field, the
+Escape key closes the dialog and the focus returns to the button that opened it. An empty reason is
+reported with `role="alert"` and linked to the field with `aria-describedby`.
+
+If another agent already handled the request (`409`), the list shows « Cette demande a déjà été traitée
+par un autre agent » (`role="alert"`) and reloads itself. Loading and empty states use `role="status"`,
+errors use `role="alert"`. A late answer to an older list request never replaces the current list.
+
+jsdom does not implement `showModal()` and `close()`: `src/test/setup.js` adds a minimal version for the tests.
+
+### Admin area (GLOP-156)
+
+All the pages for association agents (and later the town hall) live under `/admin/**`, in a layout of
+their own (`src/features/admin/AdminLayout.jsx`): a sidebar on the left, a top bar (account, « Se
+déconnecter », button to fold the sidebar) and the content in `<main>`. Customers and merchants keep the
+public layout. The old `/association/**` addresses redirect to `/admin/**`.
+
+- **Guard:** `/admin/**` needs the `ASSOCIATION` role (`ProtectedRoute` in `App.jsx`). A customer or a
+  merchant sees « Accès non autorisé » inside the public layout. The pages of the merchant requests also
+  need the `VALIDATE_MERCHANTS` permission.
+- **Lazy loading:** the admin code is a separate chunk (`AdminArea-*.js` and its CSS in the output of
+  `npm run build`), loaded with `React.lazy` and `Suspense` only after the guard accepted the user.
+  The chunk is also excluded from the service worker precache (`globIgnores` in `vite.config.js`), so a
+  customer never downloads it. The Redux slice of the merchant requests stays in the main bundle: it
+  contains API paths and messages, no screen.
+- **Menu:** one list of data in `src/features/admin/menu.js` (`label`, `to`, optional `permission`).
+  An entry is shown only when the JWT contains its permission. To add an entry, add a line to the list: the
+  layout does not change. The real checks stay in the services.
+- **Home:** number of pending requests (`GET /api/users/merchant-requests?status=PENDING&page=0&size=1`,
+  field `page.totalElements`), shown only with `VALIDATE_MERCHANTS`.
+- **Sidebar:** a button (`aria-expanded`, `aria-controls`) folds it; the state lives in memory only.
+- **Accessibility:** skip link to the content, `nav` with an `aria-label`, `aria-current="page"` on the
+  active entry (also shown by a bar and a bold text, not by the color alone), focus moved to the page title
+  after each route change (except when the page is opened directly, so the skip link stays the first stop).
+  The colors and fonts are the variables of the ShopLoc charter (`:root` in `OrderFlow.css`).
+- **Town hall (later):** the layout and the menu already accept other roles and permissions. To open the
+  area to the town hall, allow its role in the guard of `/admin/**` and add its entries (with their
+  permissions) to `menu.js`.
+- **Account name:** the JWT has no name claim, so the top bar shows the account type (« Association »).
+  Showing a name needs a `name` claim in the token (user-service).
 
 ## Merchant articles (GLOP-150, partial implementation)
 
