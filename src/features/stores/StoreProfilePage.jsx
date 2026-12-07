@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useDispatch } from 'react-redux';
+import './StoreProfilePage.css';
 
 const EMPTY_FORM = {
     name: '',
@@ -252,8 +253,9 @@ export default function StoreProfilePage() {
     const isUpdate = profile !== null;
 
     return (
-        <section aria-labelledby="store-profile-title">
+        <section className="store-profile" aria-labelledby="store-profile-title">
             <h1 id="store-profile-title">Profil du commerce</h1>
+            <p className="store-profile-intro">Présentez votre commerce et ses informations de retrait.</p>
 
             {loadState === 'loading' && <p role="status">Chargement du profil du commerce…</p>}
             {conflict && (

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { signedIn } from './authSlice';
+import './AuthForm.css';
 
 const UNAVAILABLE = 'La connexion est indisponible. Veuillez réessayer.';
 // First page of each role: a previously requested page is kept only inside this space
@@ -90,8 +91,8 @@ export default function LoginPage() {
     }
 
     return (
-        <>
-            <h1>Se connecter</h1>
+        <section className="auth-card login-page" aria-labelledby="login-title">
+            <h1 id="login-title">Se connecter</h1>
             <p id="login-help">Renseignez votre adresse e-mail et votre mot de passe.</p>
             <p role="status">{pending ? 'Connexion en cours…' : message}</p>
             {error && <p id="login-error" role="alert" tabIndex={-1} ref={errorRef}>{error}</p>}
@@ -114,6 +115,6 @@ export default function LoginPage() {
                 </button>
             </form>
             <p><Link to="/register/merchant">Inscrire mon commerce</Link></p>
-        </>
+        </section>
     );
 }
