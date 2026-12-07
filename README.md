@@ -51,6 +51,20 @@ ShopLoc connects customers, local merchants, the city hall and the merchants' as
 
 ## Getting started
 
+### Public catalogue
+
+The home page (`/`) reads `GET /api/products` (store-service). The answer is a
+Spring Page: the catalogue shows its `content` (the first page, 20 articles).
+For each article:
+
+- the price from `priceCents`, formatted with `formatPriceCents`
+  (`src/features/articles/prices.js`, shared with GLOP-150): 420 gives `4,20 €`;
+- the first image served by the API (URL starting with `/api/`; an external
+  address is never loaded, so it cannot track visitors), with `loading="lazy"`,
+  96 × 96 reserved and `alt=""` because the name is shown next to it, or a
+  neutral placeholder;
+- « En rupture de stock » when `inStock` is false.
+
 ### GLOP-95 design prototype
 
 The home page (`/`) displays the API-connected catalogue. The link
@@ -177,9 +191,23 @@ Do not add request or Redux logging that exposes credentials.
 | `/merchant/*` | `MERCHANT` |
 | `/admin/*` | `ASSOCIATION` (the merchant requests pages also need `VALIDATE_MERCHANTS`) |
 
-The merchant landing page is an integration point for its journey; the admin
-area is described in the GLOP-156 section below.
+The merchant landing page links to its store profile; the admin area is described
+in the GLOP-156 section below.
 
+### Merchant store profile (GLOP-147)
+
+The protected route `/merchant/store` provides the create/edit profile form. It
+loads `GET /api/stores/mine`, creates with `POST /api/stores`, and updates with
+`PUT /api/stores/{id}` using the returned `version`. The form validates the
+profile fields, announces errors and character counts accessibly, and asks the
+merchant to reload after a `409` conflict. After a successful save, the form
+closes and can be reopened with “Modifier le profil”.
+
+The create, load and update endpoints are available in the merged
+`store-service` GLOP-137 changes. The address and optional GPS coordinates are currently
+entered as form fields; replacing them with the FR-06 location selector remains
+dependent on GLOP-148. Component tests use mocked API responses, so end-to-end
+integration and browser accessibility checks remain outstanding.
 The shared client in [apiClient.js](src/app/apiClient.js) attaches the bearer to
 relative `/api/` requests and disables cookies, response caching, and redirects.
 A service `401` clears the current session and sends the user to `/login` with

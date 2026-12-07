@@ -1,12 +1,22 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 
+// GET /api/products renvoie une Page Spring : { content: [...], totalPages, ... }.
+// Un simple tableau est aussi accepté.
+function readProducts(body) {
+    const items = Array.isArray(body) ? body : body?.content;
+    if (!Array.isArray(items)) {
+        throw new Error('Format du catalogue inattendu');
+    }
+    return items;
+}
+
 // Action asynchrone : appelle l'API du catalogue
 export const fetchProducts = createAsyncThunk('products/fetch', async (_arg, { extra }) => {
     const response = await extra.api('/api/products');
     if (!response.ok) {
         throw new Error('Impossible de charger les produits');
     }
-    return response.json();
+    return readProducts(await response.json());
 });
 
 const initialState = { items: [], status: 'idle', error: null };

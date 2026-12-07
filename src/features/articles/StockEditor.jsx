@@ -63,7 +63,7 @@ export default function StockEditor({ storeId, article, onUpdated, disabled, beg
         return <button type="button" disabled={disabled} onClick={load} aria-label={`Modifier le stock de ${article.name}`}>Stock</button>;
     }
     return (
-        <div>
+        <div className="article-stock-editor">
             <p role="status">{state.status === 'loading' ? 'Chargement du stock…' : state.status === 'saving' ? 'Mise à jour du stock…' : ''}</p>
             {state.error && <p role="alert" id={`${id}-error`}>{state.error}</p>}
             {(state.status === 'error' || state.status === 'conflict') && (

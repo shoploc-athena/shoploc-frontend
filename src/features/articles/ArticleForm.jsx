@@ -85,7 +85,7 @@ export default function ArticleForm({
     }
 
     return (
-        <section aria-labelledby={`${prefix}-title`}>
+        <section className="article-form-card" aria-labelledby={`${prefix}-title`}>
             <h2 id={`${prefix}-title`}>{article ? 'Modifier l’article' : 'Créer un article'}</h2>
             <p role="status">{pending ? 'Enregistrement en cours…' : ''}</p>
             {messages.length > 0 && (
@@ -133,7 +133,7 @@ export default function ArticleForm({
                             )}
                         </div>
                     )}
-                    <div>
+                    <div className="article-published-field">
                         <label htmlFor={`${prefix}-published`}>
                             <input id={`${prefix}-published`} name="published" type="checkbox"
                                 checked={fields.published} onChange={change} />

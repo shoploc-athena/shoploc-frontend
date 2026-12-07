@@ -1,0 +1,112 @@
+.store-profile {
+    padding: 1rem 0 2rem;
+}
+
+.store-profile h1 {
+    margin-bottom: 0.35rem;
+}
+
+.store-profile-intro {
+    margin: 0 0 1.5rem;
+    color: #435b4e;
+}
+
+.app-content .store-profile form {
+    box-sizing: border-box;
+    max-width: 42rem;
+    gap: 0.4rem;
+    padding: 1.25rem;
+    border: 1px solid #d5ddd8;
+    border-radius: 0.6rem;
+    background: #fff;
+}
+
+.store-profile form label {
+    margin-top: 0.75rem;
+    font-weight: 600;
+}
+
+.app-content .store-profile form input,
+.store-profile form textarea {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 0.65rem;
+    border: 1px solid #aebfb4;
+    border-radius: 0.35rem;
+    background: #fff;
+    color: #23332c;
+    font: inherit;
+}
+
+.store-profile form textarea {
+    min-height: 6rem;
+    resize: vertical;
+}
+
+.store-profile form input[aria-invalid="true"],
+.store-profile form textarea[aria-invalid="true"] {
+    border-color: #a52e24;
+}
+
+.store-profile form span[role="alert"] {
+    color: #922a20;
+}
+
+.store-profile form span[aria-live] {
+    color: #435b4e;
+    font-size: 0.9rem;
+}
+
+.store-profile fieldset {
+    display: grid;
+    gap: 0.4rem;
+    margin: 1rem 0 0;
+    padding: 1rem;
+    border: 1px solid #d5ddd8;
+    border-radius: 0.4rem;
+}
+
+.store-profile legend {
+    font-weight: 600;
+}
+
+.store-profile fieldset p,
+.store-profile form p {
+    margin: 0;
+    color: #435b4e;
+}
+
+.store-profile button {
+    width: fit-content;
+    padding: 0.65rem 1rem;
+    border: 1px solid #176345;
+    border-radius: 0.4rem;
+    background: #176345;
+    color: #fff;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.store-profile button:hover:not(:disabled) {
+    background: #104831;
+}
+
+.store-profile button:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+}
+
+.store-profile form button {
+    margin-top: 1rem;
+}
+
+@media (max-width: 40rem) {
+    .app-content .store-profile form {
+        padding: 1rem;
+    }
+
+    .store-profile form button {
+        width: 100%;
+    }
+}

@@ -10,6 +10,7 @@ import ProtectedRoute from './features/auth/ProtectedRoute';
 import SessionManager from './features/auth/SessionManager';
 import OrderFlow from './features/orders/OrderFlow';
 import ProductList from './features/products/ProductList';
+import StoreProfilePage from './features/stores/StoreProfilePage';
 import StoreDetail from './features/stores/StoreDetail';
 import StoreDirectory from './features/stores/StoreDirectory';
 
@@ -37,6 +38,7 @@ export default function App() {
                     <Route path="register/merchant" element={<MerchantRegistrationPage />} />
                     <Route element={<ProtectedRoute role="MERCHANT" />}>
                         <Route path="merchant/articles" element={<MerchantArticles />} />
+                        <Route path="merchant/store" element={<StoreProfilePage />} />
                         <Route path="merchant/*" element={<MerchantHome />} />
                     </Route>
                     <Route path="*" element={<NotFound />} />
@@ -96,8 +98,22 @@ function AssociationRedirect() {
 }
 
 function MerchantHome() {
-    return <><h1>Espace commerçant</h1><p>Bienvenue dans votre espace commerçant.</p>
-        <Link to="/merchant/articles">Gérer mes articles</Link></>;
+    return (
+        <section className="merchant-home" aria-labelledby="merchant-home-title">
+            <h1 id="merchant-home-title">Espace commerçant</h1>
+            <p>Bienvenue dans votre espace commerçant.</p>
+            <div className="merchant-home-links">
+                <Link to="/merchant/store" aria-labelledby="merchant-home-store" aria-describedby="merchant-home-store-help">
+                    <strong id="merchant-home-store">Gérer le profil du commerce</strong>
+                    <span id="merchant-home-store-help">Modifiez les informations de votre commerce.</span>
+                </Link>
+                <Link to="/merchant/articles" aria-labelledby="merchant-home-articles" aria-describedby="merchant-home-articles-help">
+                    <strong id="merchant-home-articles">Gérer mes articles</strong>
+                    <span id="merchant-home-articles-help">Retrouvez vos produits, services et stocks.</span>
+                </Link>
+            </div>
+        </section>
+    );
 }
 
 function NotFound() {

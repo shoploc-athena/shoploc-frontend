@@ -4,6 +4,7 @@ import ArticleForm from './ArticleForm';
 import StockEditor from './StockEditor';
 import { apiRequest, articlePath, jsonOptions, problemCode, readArticlePage, UNAVAILABLE } from './articleApi';
 import { formatPriceCents } from './prices';
+import './MerchantArticles.css';
 
 export default function MerchantArticles() {
     const token = useSelector((state) => state.auth.token);
@@ -127,8 +128,9 @@ function ArticlesPage() {
     }
 
     return (
-        <>
-            <h1>Mes articles</h1>
+        <section className="merchant-articles" aria-labelledby="merchant-articles-title">
+            <h1 id="merchant-articles-title">Mes articles</h1>
+            <p className="merchant-articles-intro">Gérez vos produits, services et stocks en un seul endroit.</p>
             {(store.status === 'loading' || (store.status === 'ready' && list.status === 'loading'))
                 && <p role="status">Chargement des articles…</p>}
             {store.status === 'error' && (
@@ -140,10 +142,12 @@ function ArticlesPage() {
             {store.status === 'ready' && list.status === 'ready' && (
                 <>
                     {notice && <p role={notice.error ? 'alert' : 'status'}>{notice.text}</p>}
-                    <button type="button" disabled={saving || Boolean(editor)} onClick={() => {
-                        setEditor({ article: null }); setFormError(null); setNameError(null); setNotice(null);
-                    }}>Ajouter un article</button>
-                    <button type="button" disabled={saving} onClick={() => refresh()}>Recharger la liste</button>
+                    <div className="merchant-articles-toolbar">
+                        <button className="article-button-primary" type="button" disabled={saving || Boolean(editor)} onClick={() => {
+                            setEditor({ article: null }); setFormError(null); setNameError(null); setNotice(null);
+                        }}>Ajouter un article</button>
+                        <button type="button" disabled={saving} onClick={() => refresh()}>Recharger la liste</button>
+                    </div>
                     {editor && (
                         <ArticleForm key={editor.article?.id ?? 'new'} article={editor.article}
                             onSubmit={(payload) => saveArticle(payload, editor.article)}
@@ -153,6 +157,8 @@ function ArticlesPage() {
                     {list.items.length === 0 ? (
                         <p role="status">Vous n’avez pas encore d’article. Ajoutez votre premier produit.</p>
                     ) : (
+                        <div className="merchant-articles-table-wrap" role="region"
+                            aria-label="Liste des articles, défilement horizontal" tabIndex={0}>
                         <table>
                             <caption>Articles du commerce</caption>
                             <thead><tr><th scope="col">Nom</th><th scope="col">Type</th><th scope="col">Prix</th>
@@ -163,10 +169,12 @@ function ArticlesPage() {
                                     <th scope="row">{article.name}</th>
                                     <td>{article.type === 'PRODUCT' ? 'Produit' : 'Service'}</td>
                                     <td>{formatPriceCents(article.priceCents)}</td>
-                                    <td>{article.published ? 'Publié' : 'Non publié'}</td>
+                                    <td><span className={`article-state ${article.published ? 'article-state-published' : ''}`}>
+                                        {article.published ? 'Publié' : 'Non publié'}
+                                    </span></td>
                                     <td>{article.type === 'PRODUCT' ? article.availableQuantity : '—'}</td>
                                     <td>{article.type === 'PRODUCT' ? article.reservedQuantity : '—'}</td>
-                                    <td>
+                                    <td><div className="article-actions">
                                         <button type="button" disabled={saving || Boolean(editor)} aria-label={`Modifier ${article.name}`}
                                             onClick={() => { setEditor({ article }); setFormError(null); setNameError(null); setNotice(null); }}>Modifier</button>
                                         {article.published && (
@@ -180,13 +188,14 @@ function ArticlesPage() {
                                             disabled={saving || Boolean(editor)} begin={begin} end={end} onUpdated={() => {
                                             setNotice({ error: false, text: 'Le stock a été mis à jour.' }); refresh();
                                         }} />}
-                                    </td>
+                                    </div></td>
                                 </tr>
                             ))}</tbody>
                         </table>
+                        </div>
                     )}
                     {list.totalPages > 1 && (
-                        <nav aria-label="Pagination">
+                        <nav className="merchant-articles-pagination" aria-label="Pagination">
                             <button type="button" disabled={page === 0 || saving || Boolean(editor)} onClick={() => refresh(page - 1)}>Précédent</button>
                             <span>Page {page + 1} sur {list.totalPages}</span>
                             <button type="button" disabled={page + 1 >= list.totalPages || saving || Boolean(editor)} onClick={() => refresh(page + 1)}>Suivant</button>
@@ -194,6 +203,6 @@ function ArticlesPage() {
                     )}
                 </>
             )}
-        </>
+        </section>
     );
 }
