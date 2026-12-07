@@ -28,36 +28,9 @@ body {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.5rem;
-    padding: 0.75rem max(1rem, calc((100% - 70rem) / 2));
-    border-bottom: 1px solid #d5ddd8;
+    gap: 1rem;
+    padding: 1rem;
     background: #fff;
-}
-
-.app-navigation a,
-.app-navigation button {
-    display: inline-block;
-    padding: 0.65rem 0.85rem;
-    border: 1px solid transparent;
-    border-radius: 0.4rem;
-    background: transparent;
-    color: #174b35;
-    font: inherit;
-    font-weight: 600;
-    text-decoration: none;
-    cursor: pointer;
-}
-
-.app-navigation a:hover,
-.app-navigation button:hover {
-    background: #edf5ef;
-}
-
-.app-navigation a[aria-current="page"] {
-    border-color: #b6d2c0;
-    background: #e6f3e9;
-    text-decoration: underline;
-    text-underline-offset: 0.2rem;
 }
 
 .app-content {
@@ -82,49 +55,6 @@ body {
     width: 100%;
     padding: 0.65rem;
     font: inherit;
-}
-
-.merchant-home {
-    padding: 1rem 0 2rem;
-}
-
-.merchant-home h1 {
-    margin-bottom: 0.35rem;
-}
-
-.merchant-home > p {
-    margin: 0 0 1.5rem;
-    color: #435b4e;
-}
-
-.merchant-home-links {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
-    gap: 1rem;
-}
-
-.merchant-home-links a {
-    display: grid;
-    gap: 0.5rem;
-    padding: 1.25rem;
-    border: 1px solid #d5ddd8;
-    border-radius: 0.6rem;
-    background: #fff;
-    color: #174b35;
-    text-decoration: none;
-}
-
-.merchant-home-links a:hover {
-    border-color: #176345;
-    background: #f0f7f2;
-}
-
-.merchant-home-links a strong {
-    text-decoration: underline;
-}
-
-.merchant-home-links a span {
-    color: #435b4e;
 }
 
 :focus-visible {
