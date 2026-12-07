@@ -3,6 +3,7 @@ import {
     BrowserRouter, Link, Navigate, Outlet, Route, Routes, useLocation, useParams,
 } from 'react-router-dom';
 import Navigation from './app/Navigation';
+import MerchantArticles from './features/articles/MerchantArticles';
 import LoginPage from './features/auth/LoginPage';
 import MerchantRegistrationPage from './features/auth/MerchantRegistrationPage';
 import ProtectedRoute from './features/auth/ProtectedRoute';
@@ -36,6 +37,7 @@ export default function App() {
                     <Route path="login" element={<LoginPage />} />
                     <Route path="register/merchant" element={<MerchantRegistrationPage />} />
                     <Route element={<ProtectedRoute role="MERCHANT" />}>
+                        <Route path="merchant/articles" element={<MerchantArticles />} />
                         <Route path="merchant/store" element={<StoreProfilePage />} />
                         <Route path="merchant/*" element={<MerchantHome />} />
                     </Route>
@@ -101,6 +103,8 @@ function MerchantHome() {
             <h1>Espace commerçant</h1>
             <p>Bienvenue dans votre espace commerçant.</p>
             <Link to="/merchant/store">Gérer le profil du commerce</Link>
+            {' · '}
+            <Link to="/merchant/articles">Gérer mes articles</Link>
         </>
     );
 }

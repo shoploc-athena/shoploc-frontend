@@ -133,6 +133,8 @@ it('permet au commerçant de rejoindre son profil depuis son espace', async () =
     store.dispatch(signedIn(makeToken({ role: 'MERCHANT' })));
     renderAt('/merchant', store);
 
+    expect(screen.getByRole('link', { name: 'Gérer mes articles' }).getAttribute('href'))
+        .toBe('/merchant/articles');
     fireEvent.click(screen.getByRole('link', { name: 'Gérer le profil du commerce' }));
 
     expect(await screen.findByRole('form', { name: 'Profil du commerce' })).toBeTruthy();
@@ -142,7 +144,7 @@ it('permet au commerçant de rejoindre son profil depuis son espace', async () =
 it.each([
     { path: '/login', role: 'MERCHANT', permissions: [], expected: '/merchant', heading: 'Espace commerçant' },
     { path: '/login', role: 'ASSOCIATION', permissions: ['VALIDATE_MERCHANTS'], expected: '/admin', heading: 'Accueil de l’administration' },
-    { path: '/merchant/articles?sort=name', role: 'MERCHANT', permissions: [], expected: '/merchant/articles?sort=name', heading: 'Espace commerçant' },
+    { path: '/merchant/articles?sort=name', role: 'MERCHANT', permissions: [], expected: '/merchant/articles?sort=name', heading: 'Mes articles' },
     { path: '/admin/merchant-requests?status=REFUSED', role: 'ASSOCIATION', permissions: ['VALIDATE_MERCHANTS'], expected: '/admin/merchant-requests?status=REFUSED', heading: 'Demandes d’adhésion' },
     { path: '/admin/merchant-requests', role: 'MERCHANT', permissions: [], expected: '/merchant', heading: 'Espace commerçant' },
     { path: '/merchant/articles', role: 'ASSOCIATION', permissions: ['VALIDATE_MERCHANTS'], expected: '/admin', heading: 'Accueil de l’administration' },

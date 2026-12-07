@@ -327,7 +327,58 @@ public layout. The old `/association/**` addresses redirect to `/admin/**`.
 - **Account name:** the JWT has no name claim, so the top bar shows the account type (« Association »).
   Showing a name needs a `name` claim in the token (user-service).
 
-### Merchant registration (GLOP-144)
+## Merchant articles (GLOP-150)
+
+The merchant area links to `/merchant/articles`, guarded by the `MERCHANT` role.
+It reads the connected store from `GET /api/stores/mine`, then lists the owner's
+articles from `GET /api/stores/{storeId}/articles?page=0&size=20`. The list
+includes unpublished articles and product stock quantities; services have no stock.
+The page provides pagination, loading and error states, creation, editing and
+unpublishing. Unpublishing sends an article update with `published: false` and
+the current article version; it does not delete the article.
+
+The store lookup depends on [store-service PR #37](https://github.com/shoploc-athena/store-service/pull/37)
+(GLOP-137), which is merged. A local integration check covered article creation,
+publication, withdrawal, stock updates and a stock version conflict. Keyboard
+navigation and colour contrast still need browser verification.
+
+[ArticleForm](src/features/articles/ArticleForm.jsx) accepts an optional `article`,
+`onSubmit`, `onCancel`, `pending`, `error` and `nameError`. The page submits its
+payload through the shared authenticated API client:
+
+- Creation: `name`, `description`, `priceCents`, `type`, `published`, and
+  `initialStock` for products only.
+- Update: `name`, `description`, `priceCents`, `published`, and the article's
+  `version`. Type is disabled, and no initial stock is sent.
+- The parent supplies asynchronous errors and loading state. `nameError` is
+  intended for `409 ARTICLE_NAME_ALREADY_USED` and is linked to the name field.
+- When changing the article being edited, mount the form with `key={article.id}`
+  so that unsaved fields from another article are not retained.
+
+[Price helpers](src/features/articles/prices.js) use decimal strings and integer
+arithmetic: `euroToCents("4,20")` returns `420`; `centsToEuro(420)` returns `"4,20"`
+for form fields. `formatPriceCents` uses French `Intl.NumberFormat` for currency
+display. More than two decimal places, negative values and amounts beyond
+JavaScript's exact integer range are rejected rather than rounded.
+
+For a product, opening the stock editor first reads
+`GET /api/stores/{storeId}/articles/{articleId}/stock`. Updating the available
+quantity sends `PUT` to the same URL with `availableQuantity` and the stock
+response's `version`, not the article version. A `STALE_STOCK_VERSION` conflict
+requires reloading the stock before retrying. Name and article-version conflicts
+are also reported explicitly.
+
+Run the focused tests with:
+
+```bash
+npm test -- src/features/articles/prices.test.js src/features/articles/ArticleForm.test.jsx src/features/articles/MerchantArticles.test.jsx
+```
+
+Then run the normal lint, full test suite and build. Component tests include
+axe audits of the form, validation errors and connected page. These mocked
+tests do not replace a real integration test after GLOP-137 is deployed.
+
+## Merchant registration (GLOP-144)
 
 The public `/register/merchant` page calls `POST /api/users/merchants`
 anonymously with `firstName`, `lastName`, `email`, `password`, `storeName` and
