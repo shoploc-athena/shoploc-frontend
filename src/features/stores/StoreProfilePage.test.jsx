@@ -1,0 +1,224 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { Provider } from 'react-redux';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createAppStore } from '../../app/store';
+import { auditAccessibility } from '../../test/auditAccessibility';
+import StoreProfilePage from './StoreProfilePage';
+
+const existingStore = {
+    id: 'store-123',
+    name: 'Maison Levain',
+    description: 'Pain au levain',
+    address: '12 rue Nationale, Lille',
+    latitude: 50.64,
+    longitude: 3.06,
+    pickupExpiryDelayMin: 60,
+    version: 3,
+};
+
+function response(status, body) {
+    return {
+        ok: status >= 200 && status < 300,
+        status,
+        json: async () => body,
+    };
+}
+
+function renderPage() {
+    const store = createAppStore();
+    return {
+        store,
+        ...render(<Provider store={store}><StoreProfilePage /></Provider>),
+    };
+}
+
+function submitForm() {
+    fireEvent.submit(screen.getByRole('form', { name: 'Profil du commerce' }));
+}
+
+afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.clearAllMocks();
+});
+
+describe('StoreProfilePage', () => {
+    it('annonce le chargement, puis propose la création après une réponse 404', async () => {
+        let finishRequest;
+        vi.stubGlobal('fetch', vi.fn(() => new Promise((resolve) => {
+            finishRequest = resolve;
+        })));
+        const { container } = renderPage();
+
+        expect(screen.getByRole('status').textContent).toContain('Chargement du profil');
+        finishRequest(response(404));
+
+        expect(await screen.findByText('Aucun profil existant. Vous pouvez créer votre commerce ici.'))
+            .toBeTruthy();
+        expect(screen.getByLabelText('Nom du commerce').value).toBe('');
+        expect(screen.getByLabelText('Délai de retrait en minutes').value).toBe('60');
+        expect((await auditAccessibility(container)).violations).toEqual([]);
+    });
+
+    it('valide les champs, relie les erreurs et annonce les compteurs', async () => {
+        vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response(404)));
+        const { container } = renderPage();
+        await screen.findByRole('form', { name: 'Profil du commerce' });
+
+        fireEvent.change(screen.getByLabelText('Nom du commerce'), {
+            target: { value: 'A'.repeat(150) },
+        });
+        fireEvent.change(screen.getByLabelText('À propos'), {
+            target: { value: 'B'.repeat(2000) },
+        });
+        expect(screen.getByText('150 / 150 caractères').getAttribute('aria-live')).toBe('polite');
+        expect(screen.getByText('2000 / 2 000 caractères').getAttribute('aria-live')).toBe('polite');
+
+        fireEvent.change(screen.getByLabelText('Nom du commerce'), { target: { value: ' ' } });
+        fireEvent.change(screen.getByLabelText('Adresse'), { target: { value: '' } });
+        fireEvent.change(screen.getByLabelText('Latitude'), { target: { value: '50' } });
+        fireEvent.change(screen.getByLabelText('Délai de retrait en minutes'), { target: { value: '0' } });
+        submitForm();
+
+        expect(screen.getByLabelText('Nom du commerce').getAttribute('aria-invalid')).toBe('true');
+        expect(screen.getByLabelText('Adresse').getAttribute('aria-invalid')).toBe('true');
+        expect(screen.getByLabelText('Latitude').getAttribute('aria-invalid')).toBe('true');
+        expect(screen.getByLabelText('Longitude').getAttribute('aria-invalid')).toBe('true');
+        expect(screen.getByLabelText('Délai de retrait en minutes').getAttribute('aria-invalid')).toBe('true');
+        expect(screen.getByLabelText('Nom du commerce').getAttribute('aria-describedby'))
+            .toContain('store-name-count-error');
+        expect(fetch).toHaveBeenCalledTimes(1);
+        expect((await auditAccessibility(container)).violations).toEqual([]);
+    });
+
+    it('préremplit le profil puis envoie une modification avec sa version', async () => {
+        vi.stubGlobal('fetch', vi.fn()
+            .mockResolvedValueOnce(response(200, existingStore))
+            .mockResolvedValueOnce(response(200, { ...existingStore, name: 'Maison Levain Nord', version: 4 })));
+        renderPage();
+
+        expect((await screen.findByLabelText('Nom du commerce')).value).toBe('Maison Levain');
+        expect(screen.getByLabelText('Latitude').value).toBe('50.64');
+        fireEvent.change(screen.getByLabelText('Nom du commerce'), {
+            target: { value: 'Maison Levain Nord' },
+        });
+        submitForm();
+
+        expect(await screen.findByRole('status')).toHaveProperty('textContent', 'Profil enregistré.');
+        expect(fetch.mock.calls[1][0]).toBe('/api/stores/store-123');
+        expect(fetch.mock.calls[1][1].method).toBe('PUT');
+        expect(JSON.parse(fetch.mock.calls[1][1].body)).toMatchObject({
+            name: 'Maison Levain Nord',
+            latitude: 50.64,
+            longitude: 3.06,
+            pickupExpiryDelayMin: 60,
+            version: 3,
+        });
+        expect(screen.queryByRole('form', { name: 'Profil du commerce' })).toBeNull();
+        const editButton = screen.getByRole('button', { name: 'Modifier le profil' });
+        expect(document.activeElement).toBe(editButton);
+        fireEvent.click(editButton);
+        expect(screen.getByLabelText('Nom du commerce').value).toBe('Maison Levain Nord');
+        expect(document.activeElement).toBe(screen.getByLabelText('Nom du commerce'));
+    });
+
+    it('crée le profil, avec les champs facultatifs sous forme de null', async () => {
+        vi.stubGlobal('fetch', vi.fn()
+            .mockResolvedValueOnce(response(404))
+            .mockResolvedValueOnce(response(201, { ...existingStore, latitude: null, longitude: null })));
+        renderPage();
+        await screen.findByRole('form', { name: 'Profil du commerce' });
+        fireEvent.change(screen.getByLabelText('Nom du commerce'), {
+            target: { value: 'Maison Levain' },
+        });
+        fireEvent.change(screen.getByLabelText('Adresse'), {
+            target: { value: '12 rue Nationale, Lille' },
+        });
+        submitForm();
+
+        await screen.findByText('Profil enregistré.');
+        expect(screen.queryByRole('form', { name: 'Profil du commerce' })).toBeNull();
+        fireEvent.click(screen.getByRole('button', { name: 'Modifier le profil' }));
+        expect(screen.getByLabelText('Nom du commerce').value).toBe('Maison Levain');
+        expect(fetch.mock.calls[1][0]).toBe('/api/stores');
+        expect(fetch.mock.calls[1][1].method).toBe('POST');
+        expect(JSON.parse(fetch.mock.calls[1][1].body)).toMatchObject({
+            name: 'Maison Levain',
+            address: '12 rue Nationale, Lille',
+            latitude: null,
+            longitude: null,
+            pickupExpiryDelayMin: 60,
+        });
+    });
+
+    it('conserve le conflit pendant le chargement puis le supprime après rechargement', async () => {
+        let finishReload;
+        vi.stubGlobal('fetch', vi.fn()
+            .mockResolvedValueOnce(response(200, existingStore))
+            .mockResolvedValueOnce(response(409, {}))
+            .mockImplementationOnce(() => new Promise((resolve) => { finishReload = resolve; })));
+        renderPage();
+        await screen.findByLabelText('Nom du commerce');
+        fireEvent.change(screen.getByLabelText('Nom du commerce'), { target: { value: 'Modification locale' } });
+        submitForm();
+
+        const conflict = await screen.findByRole('alert');
+        expect(conflict.textContent).toContain('Ce profil a été modifié ailleurs.');
+        fireEvent.click(screen.getByRole('button', { name: 'Recharger le profil' }));
+        expect(screen.getByRole('alert').textContent).toContain('Ce profil a été modifié ailleurs.');
+        finishReload(response(200, { ...existingStore, name: 'Nouvelle version', version: 4 }));
+
+        await waitFor(() => expect(screen.getByLabelText('Nom du commerce').value).toBe('Nouvelle version'));
+        expect(screen.queryByRole('alert')).toBeNull();
+        expect(screen.getByRole('status').textContent).toBe('Dernière version du profil chargée.');
+        expect(fetch).toHaveBeenCalledTimes(3);
+    });
+
+    it('conserve le conflit si le rechargement échoue', async () => {
+        vi.stubGlobal('fetch', vi.fn()
+            .mockResolvedValueOnce(response(200, existingStore))
+            .mockResolvedValueOnce(response(409, {}))
+            .mockRejectedValueOnce(new Error('offline')));
+        renderPage();
+        await screen.findByLabelText('Nom du commerce');
+        submitForm();
+
+        await screen.findByText('Ce profil a été modifié ailleurs. Rechargez la page pour voir la dernière version.');
+        fireEvent.click(screen.getByRole('button', { name: 'Recharger le profil' }));
+        expect(await screen.findByText('Impossible de charger le profil du commerce. Réessayez.')).toBeTruthy();
+        expect(screen.getByText('Ce profil a été modifié ailleurs. Rechargez la page pour voir la dernière version.'))
+            .toBeTruthy();
+    });
+
+    it('annonce les erreurs réseau et permet de réessayer', async () => {
+        vi.stubGlobal('fetch', vi.fn()
+            .mockRejectedValueOnce(new Error('offline'))
+            .mockResolvedValueOnce(response(404)));
+        renderPage();
+
+        expect((await screen.findByRole('alert')).textContent)
+            .toContain('Impossible de charger le profil du commerce.');
+        fireEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
+        expect(await screen.findByRole('form', { name: 'Profil du commerce' })).toBeTruthy();
+        expect(fetch).toHaveBeenCalledTimes(2);
+    });
+
+    it('traduit les erreurs de validation du serveur et les associe aux champs', async () => {
+        vi.stubGlobal('fetch', vi.fn()
+            .mockResolvedValueOnce(response(404))
+            .mockResolvedValueOnce(response(400, {
+                errors: [{ field: 'name', message: 'must not be blank' }],
+            })));
+        renderPage();
+        await screen.findByRole('form', { name: 'Profil du commerce' });
+        fireEvent.change(screen.getByLabelText('Nom du commerce'), { target: { value: 'Maison Levain' } });
+        fireEvent.change(screen.getByLabelText('Adresse'), { target: { value: '12 rue Nationale' } });
+        submitForm();
+
+        expect(await screen.findByText('Saisissez un nom de commerce valide (150 caractères maximum).'))
+            .toBeTruthy();
+        expect(screen.getByRole('form', { name: 'Profil du commerce' })).toBeTruthy();
+        expect(screen.getByLabelText('Nom du commerce').getAttribute('aria-invalid')).toBe('true');
+        expect(screen.getByLabelText('Nom du commerce').getAttribute('aria-describedby'))
+            .toContain('store-name-count-error');
+    });
+});

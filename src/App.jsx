@@ -9,6 +9,7 @@ import ProtectedRoute from './features/auth/ProtectedRoute';
 import SessionManager from './features/auth/SessionManager';
 import OrderFlow from './features/orders/OrderFlow';
 import ProductList from './features/products/ProductList';
+import StoreProfilePage from './features/stores/StoreProfilePage';
 import StoreDetail from './features/stores/StoreDetail';
 import StoreDirectory from './features/stores/StoreDirectory';
 
@@ -35,6 +36,7 @@ export default function App() {
                     <Route path="login" element={<LoginPage />} />
                     <Route path="register/merchant" element={<MerchantRegistrationPage />} />
                     <Route element={<ProtectedRoute role="MERCHANT" />}>
+                        <Route path="merchant/store" element={<StoreProfilePage />} />
                         <Route path="merchant/*" element={<MerchantHome />} />
                     </Route>
                     <Route path="*" element={<NotFound />} />
@@ -94,7 +96,13 @@ function AssociationRedirect() {
 }
 
 function MerchantHome() {
-    return <><h1>Espace commerçant</h1><p>Bienvenue dans votre espace commerçant.</p></>;
+    return (
+        <>
+            <h1>Espace commerçant</h1>
+            <p>Bienvenue dans votre espace commerçant.</p>
+            <Link to="/merchant/store">Gérer le profil du commerce</Link>
+        </>
+    );
 }
 
 function NotFound() {
