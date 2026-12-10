@@ -1,0 +1,173 @@
+.merchant-articles {
+    padding: 1rem 0 2rem;
+}
+
+.merchant-articles h1 {
+    margin-bottom: 0.35rem;
+}
+
+.merchant-articles-intro {
+    margin: 0 0 1.5rem;
+    color: #435b4e;
+}
+
+.merchant-articles-toolbar,
+.merchant-articles-pagination,
+.article-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.merchant-articles-toolbar {
+    margin-bottom: 1.25rem;
+}
+
+.merchant-articles button {
+    padding: 0.6rem 0.85rem;
+    border: 1px solid #aebfb4;
+    border-radius: 0.4rem;
+    background: #fff;
+    color: #174b35;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.merchant-articles button:hover:not(:disabled) {
+    background: #eaf3ed;
+}
+
+.merchant-articles button:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+}
+
+.merchant-articles button.article-button-primary,
+.merchant-articles .article-form-card button[type="submit"] {
+    border-color: #176345;
+    background: #176345;
+    color: #fff;
+}
+
+.merchant-articles button.article-button-primary:hover:not(:disabled),
+.merchant-articles .article-form-card button[type="submit"]:hover:not(:disabled) {
+    background: #104831;
+}
+
+.merchant-articles-table-wrap {
+    overflow-x: auto;
+    border: 1px solid #d5ddd8;
+    border-radius: 0.6rem;
+    background: #fff;
+}
+
+.merchant-articles table {
+    width: 100%;
+    min-width: 52rem;
+    border-collapse: collapse;
+    text-align: left;
+}
+
+.merchant-articles caption {
+    padding: 1rem;
+    font-weight: 700;
+    text-align: left;
+}
+
+.merchant-articles th,
+.merchant-articles td {
+    padding: 0.8rem;
+    border-top: 1px solid #e1e9e3;
+    vertical-align: middle;
+}
+
+.merchant-articles thead th {
+    background: #f0f5f1;
+    color: #304c3c;
+}
+
+.article-state {
+    display: inline-block;
+    padding: 0.25rem 0.55rem;
+    border-radius: 1rem;
+    background: #edf0ed;
+    color: #394b40;
+    white-space: nowrap;
+}
+
+.article-state-published {
+    background: #dcf2e3;
+    color: #145633;
+}
+
+.article-form-card {
+    margin: 0 0 1.5rem;
+    padding: 1.25rem;
+    border: 1px solid #d5ddd8;
+    border-radius: 0.6rem;
+    background: #fff;
+}
+
+.article-form-card h2 {
+    margin-top: 0;
+}
+
+.article-form-card fieldset {
+    display: grid;
+    gap: 1rem;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.article-form-card legend {
+    margin-bottom: 1rem;
+    font-weight: 600;
+}
+
+.article-form-card textarea,
+.article-form-card select {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 0.65rem;
+    font: inherit;
+}
+
+.article-form-card textarea {
+    min-height: 5rem;
+    resize: vertical;
+}
+
+.merchant-articles .article-published-field label {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.merchant-articles .article-published-field input[type="checkbox"] {
+    width: auto;
+}
+
+.article-stock-editor {
+    flex-basis: 100%;
+}
+
+.article-stock-editor p:empty {
+    display: none;
+}
+
+.merchant-articles-pagination {
+    margin-top: 1rem;
+}
+
+@media (max-width: 40rem) {
+    .merchant-articles-toolbar button {
+        flex: 1 1 100%;
+    }
+
+    .article-form-card {
+        padding: 1rem;
+    }
+}

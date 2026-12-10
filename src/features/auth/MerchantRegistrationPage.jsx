@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from 'react-redux';
 import { Link } from 'react-router-dom';
 import { createApiClient } from '../../app/apiClient';
+import './AuthForm.css';
 
 const FIELDS = [
     { name: 'firstName', label: 'Prénom', autoComplete: 'given-name', maxLength: 100 },
@@ -122,17 +123,17 @@ export default function MerchantRegistrationPage() {
 
     if (success) {
         return (
-            <>
-                <h1 ref={confirmationRef} tabIndex={-1}>Demande d’inscription envoyée</h1>
+            <section className="auth-card registration-card" aria-labelledby="registration-confirmation-title">
+                <h1 id="registration-confirmation-title" ref={confirmationRef} tabIndex={-1}>Demande d’inscription envoyée</h1>
                 <p role="status">{CONFIRMATION}</p>
                 <p><Link to="/login">Retour à la connexion</Link></p>
-            </>
+            </section>
         );
     }
 
     return (
-        <>
-            <h1>Inscrire mon commerce</h1>
+        <section className="auth-card registration-card" aria-labelledby="registration-title">
+            <h1 id="registration-title">Inscrire mon commerce</h1>
             <p>L’association des commerçants doit valider votre demande avant l’activation du compte.</p>
             <p id="registration-privacy">Les données servent uniquement à la gestion de votre compte.</p>
             <p role="status">{pending ? 'Envoi de votre demande en cours…' : ''}</p>
@@ -193,6 +194,6 @@ export default function MerchantRegistrationPage() {
                 </fieldset>
             </form>
             <p><Link to="/login">J’ai déjà un compte</Link></p>
-        </>
+        </section>
     );
 }

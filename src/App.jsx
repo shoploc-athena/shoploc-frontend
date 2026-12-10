@@ -99,13 +99,20 @@ function AssociationRedirect() {
 
 function MerchantHome() {
     return (
-        <>
-            <h1>Espace commerçant</h1>
+        <section className="merchant-home" aria-labelledby="merchant-home-title">
+            <h1 id="merchant-home-title">Espace commerçant</h1>
             <p>Bienvenue dans votre espace commerçant.</p>
-            <Link to="/merchant/store">Gérer le profil du commerce</Link>
-            {' · '}
-            <Link to="/merchant/articles">Gérer mes articles</Link>
-        </>
+            <div className="merchant-home-links">
+                <Link to="/merchant/store" aria-labelledby="merchant-home-store" aria-describedby="merchant-home-store-help">
+                    <strong id="merchant-home-store">Gérer le profil du commerce</strong>
+                    <span id="merchant-home-store-help">Modifiez les informations de votre commerce.</span>
+                </Link>
+                <Link to="/merchant/articles" aria-labelledby="merchant-home-articles" aria-describedby="merchant-home-articles-help">
+                    <strong id="merchant-home-articles">Gérer mes articles</strong>
+                    <span id="merchant-home-articles-help">Retrouvez vos produits, services et stocks.</span>
+                </Link>
+            </div>
+        </section>
     );
 }
 
