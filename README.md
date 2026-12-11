@@ -213,10 +213,12 @@ checks remain separate from these tests.
 
 The address field searches the public
 [Geoplateforme geocoding service](https://cartes.gouv.fr/aide/fr/guides-utilisateur/utiliser-les-services-de-la-geoplateforme/geocodage/)
-at `https://data.geopf.fr/geocodage/search`. Searches start 300 ms after the last
-keystroke and request at most five suggestions. Loading an existing profile does
-not trigger a search. New input, dismissal, saving or leaving the page cancels the
-previous search; late responses are ignored.
+at `https://data.geopf.fr/geocodage/search`. Searches require at least three
+characters after trimming leading and trailing spaces, start 300 ms after the last
+keystroke, and request at most five suggestions. Shorter input displays guidance
+instead of triggering a search. Loading an existing profile does not trigger a
+search. New input, dismissal, saving or leaving the page cancels the previous
+search; late responses are ignored.
 
 Only the typed address and a fixed result limit are included in the request URL.
 The request sends no ShopLoc token, cookies, other profile fields or page referrer.
@@ -225,9 +227,11 @@ metadata. Requests use a separate service, not the authenticated ShopLoc API cli
 
 Use the up/down arrows and Enter, or click a suggestion, to fill the address and
 both GPS fields. Coordinates are displayed with six decimal places and sent to
-ShopLoc as numbers when the profile is saved. Escape or leaving the field closes
-the list. Empty results and search failures are announced without preventing
-manual entry or saving an otherwise valid profile.
+ShopLoc as numbers when the profile is saved. Editing the address manually clears
+both coordinates, including coordinates previously loaded or entered manually;
+they can then be entered again or filled by choosing a suggestion. Escape or
+leaving the field closes the list. Empty results and search failures are announced
+without preventing manual entry or saving an otherwise valid profile.
 
 This PR does not include a map or draggable marker. Leaflet and React-Leaflet
 are installed for the next PR: Leaflet provides the interactive map and marker,
