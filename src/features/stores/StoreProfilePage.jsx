@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useDispatch } from 'react-redux';
+import AddressPicker from './AddressPicker';
+import './AddressPicker.css';
 import './StoreProfilePage.css';
 
 const EMPTY_FORM = {
@@ -176,6 +178,16 @@ export default function StoreProfilePage() {
         setStatusMessage('');
     }
 
+    function selectAddress(selection) {
+        setForm((previous) => ({ ...previous, ...selection }));
+        setFieldErrors((previous) => {
+            const next = { ...previous };
+            for (const field of ['address', 'latitude', 'longitude', 'location']) delete next[field];
+            return next;
+        });
+        setStatusMessage('');
+    }
+
     async function saveProfile(event) {
         event.preventDefault();
         if (submitLock.current || saving) return;
@@ -323,19 +335,13 @@ export default function StoreProfilePage() {
                             <span id="store-description-count-error" role="alert">{fieldErrors.description}</span>
                         )}
 
-                        <label htmlFor="store-address">Adresse</label>
-                        <input
-                            id="store-address"
-                            name="address"
-                            value={form.address}
-                            onChange={(event) => updateField('address', event.target.value)}
-                            maxLength={255}
-                            required
-                            aria-invalid={Boolean(fieldErrors.address)}
-                            aria-describedby={fieldErrors.address ? 'store-address-error' : undefined}
+                        <AddressPicker
+                            address={form.address}
+                            onChange={(value) => updateField('address', value)}
+                            onSelect={selectAddress}
+                            error={fieldErrors.address}
                             readOnly={saving}
                         />
-                        {fieldErrors.address && <span id="store-address-error" role="alert">{fieldErrors.address}</span>}
 
                         <fieldset>
                             <legend>Position GPS (facultative)</legend>
