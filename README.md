@@ -108,7 +108,7 @@ The application is available at `http://localhost:5173`. In development, request
 
 ## Configuration
 
-The application calls the API with relative URLs (`/api/...`), so it needs no configuration. In production, the gateway (nginx) forwards `/api` to the back-end services. In development, the Vite proxy does the same.
+The application calls the ShopLoc API with relative URLs (`/api/...`), so it needs no configuration. In production, the gateway (nginx) forwards `/api` to the back-end services. In development, the Vite proxy does the same. Address suggestions also call the public external service described below; no API key is required.
 
 Never commit secrets. Local environment files (`.env`, `.env.*`) are ignored by Git.
 
@@ -204,10 +204,48 @@ merchant to reload after a `409` conflict. After a successful save, the form
 closes and can be reopened with “Modifier le profil”.
 
 The create, load and update endpoints are available in the merged
-`store-service` GLOP-137 changes. The address and optional GPS coordinates are currently
-entered as form fields; replacing them with the FR-06 location selector remains
-dependent on GLOP-148. Component tests use mocked API responses, so end-to-end
-integration and browser accessibility checks remain outstanding.
+`store-service` GLOP-137 changes. The address now offers suggestions as part of
+GLOP-148; manual address and optional GPS entry remain available. Component tests
+use mocked API responses, so real backend integration and browser accessibility
+checks remain separate from these tests.
+
+### Merchant address suggestions (GLOP-148, PR 1)
+
+The address field searches the public
+[Geoplateforme geocoding service](https://cartes.gouv.fr/aide/fr/guides-utilisateur/utiliser-les-services-de-la-geoplateforme/geocodage/)
+at `https://data.geopf.fr/geocodage/search`. Searches start 300 ms after the last
+keystroke and request at most five suggestions. Loading an existing profile does
+not trigger a search. New input, dismissal, saving or leaving the page cancels the
+previous search; late responses are ignored.
+
+Only the typed address and a fixed result limit are included in the request URL.
+The request sends no ShopLoc token, cookies, other profile fields or page referrer.
+The service still receives the visitor's IP address and normal browser request
+metadata. Requests use a separate service, not the authenticated ShopLoc API client.
+
+Use the up/down arrows and Enter, or click a suggestion, to fill the address and
+both GPS fields. Coordinates are displayed with six decimal places and sent to
+ShopLoc as numbers when the profile is saved. Escape or leaving the field closes
+the list. Empty results and search failures are announced without preventing
+manual entry or saving an otherwise valid profile.
+
+This PR does not include a map or draggable marker. Leaflet and React-Leaflet
+are installed for the next PR: Leaflet provides the interactive map and marker,
+and React-Leaflet integrates them with React. Neither library is imported by
+the address suggestion feature.
+
+Service, component and form-integration tests simulate external responses;
+they require neither the geocoding service nor a running backend:
+
+```bash
+npm test -- src/features/stores/addressSearch.test.js src/features/stores/AddressPicker.test.jsx src/features/stores/StoreProfilePage.test.jsx --maxWorkers=1
+```
+
+The axe checks do not assess rendered contrast or mobile layout; verify those
+in a browser before merging.
+
+### Authentication session handling
+
 The shared client in [apiClient.js](src/app/apiClient.js) attaches the bearer to
 relative `/api/` requests and disables cookies, response caching, and redirects.
 A service `401` clears the current session and sends the user to `/login` with
