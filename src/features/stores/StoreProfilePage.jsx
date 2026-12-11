@@ -168,11 +168,23 @@ export default function StoreProfilePage() {
     }, [dispatch, loadAttempt]);
 
     function updateField(field, value) {
-        setForm((previous) => ({ ...previous, [field]: value }));
+        setForm((previous) => ({
+            ...previous,
+            [field]: value,
+            ...(field === 'address' && value !== previous.address
+                ? { latitude: '', longitude: '' }
+                : {}),
+        }));
         setFieldErrors((previous) => {
             const next = { ...previous };
             delete next[field];
-            if (field === 'latitude' || field === 'longitude') delete next.location;
+            if (field === 'address') {
+                delete next.latitude;
+                delete next.longitude;
+                delete next.location;
+            } else if (field === 'latitude' || field === 'longitude') {
+                delete next.location;
+            }
             return next;
         });
         setStatusMessage('');
