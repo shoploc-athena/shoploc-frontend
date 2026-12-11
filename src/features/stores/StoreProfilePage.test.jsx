@@ -42,6 +42,59 @@ afterEach(() => {
 });
 
 describe('StoreProfilePage', () => {
+    it('efface les coordonnées préchargées ou saisies manuellement quand l’adresse change', async () => {
+        vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response(200, existingStore)));
+        renderPage();
+        const address = await screen.findByRole('combobox', { name: 'Adresse' });
+        const latitude = screen.getByLabelText('Latitude');
+        const longitude = screen.getByLabelText('Longitude');
+
+        expect(latitude.value).toBe('50.64');
+        expect(longitude.value).toBe('3.06');
+        fireEvent.change(address, { target: { value: 'Nouvelle adresse' } });
+        expect(latitude.value).toBe('');
+        expect(longitude.value).toBe('');
+
+        fireEvent.change(latitude, { target: { value: '48' } });
+        fireEvent.change(longitude, { target: { value: '2' } });
+        fireEvent.change(address, { target: { value: 'Adresse corrigée' } });
+        expect(latitude.value).toBe('');
+        expect(longitude.value).toBe('');
+    });
+
+    it('efface les coordonnées d’une suggestion modifiée et envoie null lors de l’enregistrement', async () => {
+        vi.stubGlobal('fetch', vi.fn((url) => {
+            if (String(url).startsWith('https://data.geopf.fr/')) {
+                return Promise.resolve(response(200, { features: [{
+                    properties: { label: '14 rue Nationale, Lille' },
+                    geometry: { type: 'Point', coordinates: [3.0625, 50.6403] },
+                }] }));
+            }
+            return Promise.resolve(response(200, existingStore));
+        }));
+        renderPage();
+        const address = await screen.findByRole('combobox', { name: 'Adresse' });
+        fireEvent.change(address, { target: { value: 'rue Nationale' } });
+        fireEvent.click(await screen.findByRole('option', { name: '14 rue Nationale, Lille' }));
+        expect(screen.getByLabelText('Latitude').value).toBe('50.640300');
+        expect(screen.getByLabelText('Longitude').value).toBe('3.062500');
+
+        fireEvent.change(address, { target: { value: '16 rue Nationale, Lille' } });
+        expect(screen.getByLabelText('Latitude').value).toBe('');
+        expect(screen.getByLabelText('Longitude').value).toBe('');
+        submitForm();
+
+        await screen.findByText('Profil enregistré.');
+        const saveCall = fetch.mock.calls.find(([url, options]) =>
+            url === '/api/stores/store-123' && options.method === 'PUT');
+        expect(saveCall).toBeTruthy();
+        expect(JSON.parse(saveCall[1].body)).toMatchObject({
+            address: '16 rue Nationale, Lille',
+            latitude: null,
+            longitude: null,
+        });
+    });
+
     it('sélectionne une adresse, efface les erreurs GPS et enregistre ses coordonnées', async () => {
         const address = '14 rue Nationale, Lille';
         vi.stubGlobal('fetch', vi.fn((url) => {
