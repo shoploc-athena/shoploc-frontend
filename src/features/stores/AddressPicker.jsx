@@ -1,6 +1,8 @@
 import { useEffect, useId, useState } from 'react';
 import { searchAddresses } from './addressSearch';
 
+const MIN_QUERY_LENGTH = 3;
+
 export default function AddressPicker({ address, onChange, onSelect, error, readOnly = false }) {
     const id = useId();
     const [query, setQuery] = useState('');
@@ -11,7 +13,7 @@ export default function AddressPicker({ address, onChange, onSelect, error, read
     const expanded = !readOnly && suggestions.length > 0;
 
     useEffect(() => {
-        if (!query.trim() || readOnly) return;
+        if (Array.from(query.trim()).length < MIN_QUERY_LENGTH || readOnly) return;
 
         const controller = new AbortController();
         let current = true;
@@ -45,11 +47,12 @@ export default function AddressPicker({ address, onChange, onSelect, error, read
 
     function changeAddress(event) {
         const value = event.target.value;
+        const length = Array.from(value.trim()).length;
         onChange(value);
         setQuery(value);
         setSuggestions([]);
         setActiveIndex(-1);
-        setStatus(value.trim() ? 'loading' : 'idle');
+        setStatus(length === 0 ? 'idle' : length < MIN_QUERY_LENGTH ? 'short' : 'loading');
         setSearchError('');
     }
 
@@ -83,6 +86,7 @@ export default function AddressPicker({ address, onChange, onSelect, error, read
 
     let message = '';
     if (!readOnly) {
+        if (status === 'short') message = 'Saisissez au moins 3 caractères pour les suggestions.';
         if (status === 'loading') message = 'Recherche d’adresses…';
         if (status === 'ready') message = `${suggestions.length} suggestions. Utilisez les flèches puis Entrée pour choisir.`;
         if (status === 'empty') message = 'Aucune adresse trouvée. Vous pouvez saisir l’adresse manuellement.';
