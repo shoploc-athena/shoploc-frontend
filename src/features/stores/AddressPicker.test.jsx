@@ -49,6 +49,61 @@ afterEach(() => {
 });
 
 describe('AddressPicker', () => {
+    it.each(['l', 'li', ' li ', '😀a'])(
+        'ne recherche pas une saisie de moins de trois caractères utiles : %s',
+        async (value) => {
+            render(<Form />);
+            fireEvent.change(addressInput(), { target: { value } });
+
+            await act(async () => {
+                await vi.advanceTimersByTimeAsync(1000);
+            });
+
+            expect(searchAddresses).not.toHaveBeenCalled();
+            expect(screen.getByRole('status').textContent)
+                .toBe('Saisissez au moins 3 caractères pour les suggestions.');
+            expect(screen.queryByRole('listbox')).toBeNull();
+        },
+    );
+
+    it('recherche à partir de trois caractères après le délai de 300 ms', async () => {
+        render(<Form />);
+        fireEvent.change(addressInput(), { target: { value: 'lil' } });
+
+        await act(async () => {
+            await vi.advanceTimersByTimeAsync(299);
+        });
+        expect(searchAddresses).not.toHaveBeenCalled();
+
+        await act(async () => {
+            await vi.advanceTimersByTimeAsync(1);
+        });
+        expect(searchAddresses).toHaveBeenCalledTimes(1);
+        expect(searchAddresses).toHaveBeenCalledWith('lil', expect.any(AbortSignal));
+        expect(screen.getAllByRole('option')).toHaveLength(2);
+    });
+
+    it('annule la recherche et ignore sa réponse si la saisie repasse sous trois caractères', async () => {
+        let resolveSearch;
+        vi.mocked(searchAddresses).mockImplementationOnce(() => new Promise((resolve) => {
+            resolveSearch = resolve;
+        }));
+        render(<Form />);
+        await typeAndSearch('lil');
+        const signal = vi.mocked(searchAddresses).mock.calls[0][1];
+
+        fireEvent.change(addressInput(), { target: { value: 'li' } });
+        expect(signal.aborted).toBe(true);
+        await act(async () => {
+            resolveSearch(suggestions);
+            await vi.advanceTimersByTimeAsync(1000);
+        });
+
+        expect(searchAddresses).toHaveBeenCalledTimes(1);
+        expect(screen.getByRole('status').textContent).toContain('Saisissez au moins 3 caractères');
+        expect(screen.queryByRole('listbox')).toBeNull();
+    });
+
     it('ne recherche pas une adresse déjà présente à l’ouverture du formulaire', async () => {
         render(<Form address="12 rue Nationale, Lille" />);
 
