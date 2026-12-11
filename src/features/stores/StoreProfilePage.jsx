@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useDispatch } from 'react-redux';
+import AddressPicker from './AddressPicker';
+import './AddressPicker.css';
 import './StoreProfilePage.css';
 
 const EMPTY_FORM = {
@@ -166,11 +168,33 @@ export default function StoreProfilePage() {
     }, [dispatch, loadAttempt]);
 
     function updateField(field, value) {
-        setForm((previous) => ({ ...previous, [field]: value }));
+        setForm((previous) => ({
+            ...previous,
+            [field]: value,
+            ...(field === 'address' && value !== previous.address
+                ? { latitude: '', longitude: '' }
+                : {}),
+        }));
         setFieldErrors((previous) => {
             const next = { ...previous };
             delete next[field];
-            if (field === 'latitude' || field === 'longitude') delete next.location;
+            if (field === 'address') {
+                delete next.latitude;
+                delete next.longitude;
+                delete next.location;
+            } else if (field === 'latitude' || field === 'longitude') {
+                delete next.location;
+            }
+            return next;
+        });
+        setStatusMessage('');
+    }
+
+    function selectAddress(selection) {
+        setForm((previous) => ({ ...previous, ...selection }));
+        setFieldErrors((previous) => {
+            const next = { ...previous };
+            for (const field of ['address', 'latitude', 'longitude', 'location']) delete next[field];
             return next;
         });
         setStatusMessage('');
@@ -323,19 +347,13 @@ export default function StoreProfilePage() {
                             <span id="store-description-count-error" role="alert">{fieldErrors.description}</span>
                         )}
 
-                        <label htmlFor="store-address">Adresse</label>
-                        <input
-                            id="store-address"
-                            name="address"
-                            value={form.address}
-                            onChange={(event) => updateField('address', event.target.value)}
-                            maxLength={255}
-                            required
-                            aria-invalid={Boolean(fieldErrors.address)}
-                            aria-describedby={fieldErrors.address ? 'store-address-error' : undefined}
+                        <AddressPicker
+                            address={form.address}
+                            onChange={(value) => updateField('address', value)}
+                            onSelect={selectAddress}
+                            error={fieldErrors.address}
                             readOnly={saving}
                         />
-                        {fieldErrors.address && <span id="store-address-error" role="alert">{fieldErrors.address}</span>}
 
                         <fieldset>
                             <legend>Position GPS (facultative)</legend>

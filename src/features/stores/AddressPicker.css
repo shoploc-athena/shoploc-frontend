@@ -1,0 +1,35 @@
+.address-picker {
+    display: grid;
+    gap: 0.4rem;
+    min-width: 0;
+}
+
+.address-picker [role="listbox"] {
+    margin: 0;
+    padding: 0;
+    border: 1px solid #aebfb4;
+    border-radius: 0.35rem;
+    background: #fff;
+    color: #23332c;
+    list-style: none;
+}
+
+.address-picker [role="option"] {
+    padding: 0.75rem;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+}
+
+.address-picker [role="option"] + [role="option"] {
+    border-top: 1px solid #d5ddd8;
+}
+
+.address-picker [role="option"]:hover {
+    background: #edf5ef;
+}
+
+.address-picker [role="option"][aria-selected="true"] {
+    background: #e6f3e9;
+    text-decoration: underline;
+    text-underline-offset: 0.2rem;
+}

@@ -42,6 +42,128 @@ afterEach(() => {
 });
 
 describe('StoreProfilePage', () => {
+    it('efface les coordonnées préchargées ou saisies manuellement quand l’adresse change', async () => {
+        vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response(200, existingStore)));
+        renderPage();
+        const address = await screen.findByRole('combobox', { name: 'Adresse' });
+        const latitude = screen.getByLabelText('Latitude');
+        const longitude = screen.getByLabelText('Longitude');
+
+        expect(latitude.value).toBe('50.64');
+        expect(longitude.value).toBe('3.06');
+        fireEvent.change(address, { target: { value: 'Nouvelle adresse' } });
+        expect(latitude.value).toBe('');
+        expect(longitude.value).toBe('');
+
+        fireEvent.change(latitude, { target: { value: '48' } });
+        fireEvent.change(longitude, { target: { value: '2' } });
+        fireEvent.change(address, { target: { value: 'Adresse corrigée' } });
+        expect(latitude.value).toBe('');
+        expect(longitude.value).toBe('');
+    });
+
+    it('efface les coordonnées d’une suggestion modifiée et envoie null lors de l’enregistrement', async () => {
+        vi.stubGlobal('fetch', vi.fn((url) => {
+            if (String(url).startsWith('https://data.geopf.fr/')) {
+                return Promise.resolve(response(200, { features: [{
+                    properties: { label: '14 rue Nationale, Lille' },
+                    geometry: { type: 'Point', coordinates: [3.0625, 50.6403] },
+                }] }));
+            }
+            return Promise.resolve(response(200, existingStore));
+        }));
+        renderPage();
+        const address = await screen.findByRole('combobox', { name: 'Adresse' });
+        fireEvent.change(address, { target: { value: 'rue Nationale' } });
+        fireEvent.click(await screen.findByRole('option', { name: '14 rue Nationale, Lille' }));
+        expect(screen.getByLabelText('Latitude').value).toBe('50.640300');
+        expect(screen.getByLabelText('Longitude').value).toBe('3.062500');
+
+        fireEvent.change(address, { target: { value: '16 rue Nationale, Lille' } });
+        expect(screen.getByLabelText('Latitude').value).toBe('');
+        expect(screen.getByLabelText('Longitude').value).toBe('');
+        submitForm();
+
+        await screen.findByText('Profil enregistré.');
+        const saveCall = fetch.mock.calls.find(([url, options]) =>
+            url === '/api/stores/store-123' && options.method === 'PUT');
+        expect(saveCall).toBeTruthy();
+        expect(JSON.parse(saveCall[1].body)).toMatchObject({
+            address: '16 rue Nationale, Lille',
+            latitude: null,
+            longitude: null,
+        });
+    });
+
+    it('sélectionne une adresse, efface les erreurs GPS et enregistre ses coordonnées', async () => {
+        const address = '14 rue Nationale, Lille';
+        vi.stubGlobal('fetch', vi.fn((url) => {
+            if (String(url).startsWith('https://data.geopf.fr/')) {
+                return Promise.resolve(response(200, { features: [{
+                    properties: { label: address },
+                    geometry: { type: 'Point', coordinates: [3.0625, 50.6403] },
+                }] }));
+            }
+            return Promise.resolve(response(200, existingStore));
+        }));
+        const { container } = renderPage();
+        const input = await screen.findByRole('combobox', { name: 'Adresse' });
+        fireEvent.change(screen.getByLabelText('Latitude'), { target: { value: '' } });
+        submitForm();
+        expect(screen.getByText('Renseignez la latitude et la longitude ensemble.')).toBeTruthy();
+
+        fireEvent.change(input, { target: { value: 'rue Nationale' } });
+        fireEvent.click(await screen.findByRole('option', { name: address }));
+
+        expect(input.value).toBe(address);
+        expect(screen.getByLabelText('Latitude').value).toBe('50.640300');
+        expect(screen.getByLabelText('Longitude').value).toBe('3.062500');
+        expect(screen.getByLabelText('Latitude').getAttribute('aria-invalid')).toBe('false');
+        expect(screen.queryByText('Renseignez la latitude et la longitude ensemble.')).toBeNull();
+        expect((await auditAccessibility(container)).violations).toEqual([]);
+        submitForm();
+
+        await screen.findByText('Profil enregistré.');
+        const saveCall = fetch.mock.calls.find(([url, options]) =>
+            url === '/api/stores/store-123' && options.method === 'PUT');
+        expect(saveCall).toBeTruthy();
+        expect(JSON.parse(saveCall[1].body)).toMatchObject({
+            name: existingStore.name,
+            address,
+            latitude: 50.6403,
+            longitude: 3.0625,
+            version: existingStore.version,
+        });
+    });
+
+    it('enregistre une adresse manuelle même si le service de recherche est indisponible', async () => {
+        vi.stubGlobal('fetch', vi.fn((url) => {
+            if (String(url).startsWith('https://data.geopf.fr/')) {
+                return Promise.resolve(response(503));
+            }
+            if (url === '/api/stores/mine') return Promise.resolve(response(404));
+            return Promise.resolve(response(201, existingStore));
+        }));
+        renderPage();
+        const input = await screen.findByRole('combobox', { name: 'Adresse' });
+        fireEvent.change(screen.getByLabelText('Nom du commerce'), {
+            target: { value: existingStore.name },
+        });
+        fireEvent.change(input, { target: { value: 'Adresse saisie manuellement' } });
+        await screen.findByText('La recherche d’adresse a échoué. Vous pouvez saisir l’adresse manuellement.');
+        submitForm();
+
+        await screen.findByText('Profil enregistré.');
+        const saveCall = fetch.mock.calls.find(([url, options]) =>
+            url === '/api/stores' && options.method === 'POST');
+        expect(saveCall).toBeTruthy();
+        expect(JSON.parse(saveCall[1].body)).toMatchObject({
+            address: 'Adresse saisie manuellement',
+            latitude: null,
+            longitude: null,
+        });
+    });
+
     it('annonce le chargement, puis propose la création après une réponse 404', async () => {
         let finishRequest;
         vi.stubGlobal('fetch', vi.fn(() => new Promise((resolve) => {
@@ -103,7 +225,7 @@ describe('StoreProfilePage', () => {
         });
         submitForm();
 
-        expect(await screen.findByRole('status')).toHaveProperty('textContent', 'Profil enregistré.');
+        expect((await screen.findByText('Profil enregistré.')).getAttribute('role')).toBe('status');
         expect(fetch.mock.calls[1][0]).toBe('/api/stores/store-123');
         expect(fetch.mock.calls[1][1].method).toBe('PUT');
         expect(JSON.parse(fetch.mock.calls[1][1].body)).toMatchObject({
@@ -169,7 +291,7 @@ describe('StoreProfilePage', () => {
 
         await waitFor(() => expect(screen.getByLabelText('Nom du commerce').value).toBe('Nouvelle version'));
         expect(screen.queryByRole('alert')).toBeNull();
-        expect(screen.getByRole('status').textContent).toBe('Dernière version du profil chargée.');
+        expect(screen.getByText('Dernière version du profil chargée.').getAttribute('role')).toBe('status');
         expect(fetch).toHaveBeenCalledTimes(3);
     });
 
