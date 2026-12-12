@@ -20,6 +20,23 @@ describe('readSession', () => {
         expect(session.expiresAt).toBeGreaterThan(Date.now());
     });
 
+    it.each([
+        { claim: undefined, expected: false },
+        { claim: false, expected: false },
+        { claim: true, expected: true },
+    ])('reads passwordChangeRequired $claim as $expected', ({ claim, expected }) => {
+        const token = makeToken({ role: 'ASSOCIATION', passwordChangeRequired: claim });
+
+        expect(readSession(token).passwordChangeRequired).toBe(expected);
+    });
+
+    it('rejects a passwordChangeRequired claim that is not a boolean', () => {
+        const token = makeToken({ passwordChangeRequired: 'yes' });
+
+        expect(() => readSession(token))
+            .toThrow('La connexion a renvoyé un jeton invalide ou expiré.');
+    });
+
     it('rejects an expired token', () => {
         const token = makeToken({ expiresInSeconds: -1 });
 

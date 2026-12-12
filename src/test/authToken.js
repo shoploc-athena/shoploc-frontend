@@ -3,7 +3,12 @@ function base64Url(value) {
     return btoa(JSON.stringify(value)).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
 }
 
-export function makeToken({ sub = 'user-1', role = 'MERCHANT', permissions = [], expiresInSeconds = 900 } = {}) {
+// passwordChangeRequired: added to the claims only when given (restricted token)
+export function makeToken({
+    sub = 'user-1', role = 'MERCHANT', permissions = [], expiresInSeconds = 900, passwordChangeRequired,
+} = {}) {
     const exp = Math.floor(Date.now() / 1000) + expiresInSeconds;
-    return `${base64Url({ alg: 'HS256', typ: 'JWT' })}.${base64Url({ sub, role, permissions, exp })}.fake-signature`;
+    const claims = { sub, role, permissions, exp };
+    if (passwordChangeRequired !== undefined) claims.passwordChangeRequired = passwordChangeRequired;
+    return `${base64Url({ alg: 'HS256', typ: 'JWT' })}.${base64Url(claims)}.fake-signature`;
 }
