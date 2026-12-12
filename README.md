@@ -112,6 +112,21 @@ The application calls the ShopLoc API with relative URLs (`/api/...`), so it nee
 
 Never commit secrets. Local environment files (`.env`, `.env.*`) are ignored by Git.
 
+### Article image gateway
+
+The nginx gateway forwards `/api/articles/` to `store-service`, preserving the
+path and query string. This allows the public catalogue to load image URLs
+returned by the backend. The backend only serves published article images on
+this public route.
+
+For `/api/stores/{storeId}/articles/{articleId}/images`, nginx allows a request
+body of up to 3 MiB, including multipart overhead. Other routes keep their
+existing limit. The backend remains responsible for enforcing its 2 MiB file
+limit, JPEG/PNG content and maximum of three images per article.
+
+The merchant image editor is not yet available. Listing existing images and
+securely previewing images of unpublished articles require backend support.
+
 ## Project structure
 
 ```text
@@ -150,6 +165,17 @@ pickup slots, both simulated payment methods, confirmation, order tracking,
 cancellation, and recovery from preview errors. The SonarCloud threshold is unchanged.
 The JSDOM axe audit excludes color contrast because JSDOM does not render layout; browser-based contrast checks and manual accessibility review remain necessary.
 The pipeline (`.github/workflows/ci.yml`) also builds the Docker image. On every push to `develop` and `main`, it publishes the image to the GitHub Container Registry (`ghcr.io/shoploc-athena/shoploc-frontend`), tagged with the branch name and the commit SHA (`latest` for `main`).
+
+The gateway test runs after the Docker build in CI. To run it locally with
+Docker available:
+
+```bash
+docker build -t shoploc-frontend .
+node scripts/test-gateway.mjs
+```
+
+It uses an isolated container and a simulated upstream to check routing, city
+headers and request-size limits; it does not test the real image service.
 
 ## Offline support (PWA)
 
