@@ -209,6 +209,19 @@ GLOP-148; manual address and optional GPS entry remain available. Component test
 use mocked API responses, so real backend integration and browser accessibility
 checks remain separate from these tests.
 
+### Opening-hours validation (GLOP-149)
+
+`validateOpeningSlots` in `src/features/stores/openingHoursValidation.js`
+validates one day's array of `{ openTime, closeTime }` values in `HH:mm` format.
+An empty array represents a closed day. Up to four same-day ranges are allowed;
+closing must be later than opening, and ranges cannot overlap. Adjacent ranges
+are accepted. The result contains one French error message per invalid range
+and an empty string per valid range, in the same order as the input.
+
+This validation is not yet connected to an editor or an API. The merchant
+hours screen, accessible interaction, and persistence require further work;
+the store-service GET/PUT hours endpoints are not available on `develop` yet.
+
 ### Merchant address suggestions (GLOP-148, PR 1)
 
 The address field searches the public
