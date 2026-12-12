@@ -37,6 +37,8 @@ jobs:
       - run: npm run build
       - name: Build Docker image
         run: docker build -t shoploc-frontend .
+      - name: Test image gateway routing
+        run: node scripts/test-gateway.mjs
 
   docker:
     needs: build
