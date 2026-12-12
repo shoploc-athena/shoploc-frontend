@@ -29,6 +29,7 @@ vi.mock('react-leaflet', () => ({
     ),
     TileLayer: () => null,
     useMap: () => map,
+    ZoomControl: () => null,
 }));
 
 const existingStore = {

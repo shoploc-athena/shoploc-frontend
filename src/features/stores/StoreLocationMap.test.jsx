@@ -1,5 +1,5 @@
-import { fireEvent, render, screen } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import StoreLocationMap from './StoreLocationMap';
 
 const map = vi.hoisted(() => ({
@@ -9,9 +9,10 @@ const map = vi.hoisted(() => ({
 
 vi.mock('react-leaflet', () => ({
     MapContainer: ({ children }) => <div>{children}</div>,
-    Marker: ({ position, draggable, eventHandlers }) => (
+    Marker: ({ position, draggable, eventHandlers, alt }) => (
         <button
             type="button"
+            aria-label={alt}
             disabled={!draggable}
             data-position={position.join(',')}
             onClick={() => eventHandlers.dragend({
@@ -23,34 +24,56 @@ vi.mock('react-leaflet', () => ({
     ),
     TileLayer: () => null,
     useMap: () => map,
+    ZoomControl: ({ zoomInTitle, zoomOutTitle }) => (
+        <><button type="button" aria-label={zoomInTitle}>+</button>
+            <button type="button" aria-label={zoomOutTitle}>−</button></>
+    ),
 }));
 
 beforeEach(() => {
     vi.clearAllMocks();
+    vi.useFakeTimers();
 });
 
+afterEach(() => vi.useRealTimers());
+
 describe('StoreLocationMap', () => {
-    it('affiche la position reçue et recentre la carte lorsque les coordonnées changent', () => {
+    it('recentre seulement après la dernière modification des coordonnées', () => {
         const { rerender } = render(
             <StoreLocationMap latitude={50} longitude={3} onChange={vi.fn()} />,
         );
 
         expect(screen.getByRole('region', { name: 'Carte de la position du commerce' })).toBeTruthy();
-        expect(screen.getByRole('button', { name: 'Repère simulé' }).dataset.position).toBe('50,3');
-        expect(map.setView).toHaveBeenLastCalledWith([50, 3], 16);
+        expect(screen.getByRole('button', { name: 'Position du commerce' }).dataset.position).toBe('50,3');
+        expect(screen.getByRole('button', { name: 'Zoomer' })).toBeTruthy();
+        expect(screen.getByRole('button', { name: 'Dézoomer' })).toBeTruthy();
 
         map.getZoom.mockReturnValueOnce(12);
+        act(() => vi.advanceTimersByTime(399));
         rerender(<StoreLocationMap latitude={48.85} longitude={2.35} onChange={vi.fn()} />);
+        act(() => vi.advanceTimersByTime(399));
+        expect(map.setView).not.toHaveBeenCalled();
 
-        expect(screen.getByRole('button', { name: 'Repère simulé' }).dataset.position).toBe('48.85,2.35');
+        expect(screen.getByRole('button', { name: 'Position du commerce' }).dataset.position).toBe('48.85,2.35');
+        act(() => vi.advanceTimersByTime(1));
+        expect(map.setView).toHaveBeenCalledOnce();
         expect(map.setView).toHaveBeenLastCalledWith([48.85, 2.35], 12);
+    });
+
+    it('annule le recentrage en attente si la carte est retirée', () => {
+        const { unmount } = render(
+            <StoreLocationMap latitude={50} longitude={3} onChange={vi.fn()} />,
+        );
+        unmount();
+        act(() => vi.advanceTimersByTime(400));
+        expect(map.setView).not.toHaveBeenCalled();
     });
 
     it('transmet les coordonnées du repère à six décimales après son déplacement', () => {
         const onChange = vi.fn();
         render(<StoreLocationMap latitude={50} longitude={3} onChange={onChange} />);
 
-        fireEvent.click(screen.getByRole('button', { name: 'Repère simulé' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Position du commerce' }));
 
         expect(onChange).toHaveBeenCalledOnce();
         expect(onChange).toHaveBeenCalledWith({
@@ -64,7 +87,7 @@ describe('StoreLocationMap', () => {
         const { rerender } = render(
             <StoreLocationMap latitude={50} longitude={3} onChange={onChange} readOnly />,
         );
-        const marker = screen.getByRole('button', { name: 'Repère simulé' });
+        const marker = screen.getByRole('button', { name: 'Position du commerce' });
 
         expect(marker.disabled).toBe(true);
         fireEvent.click(marker);

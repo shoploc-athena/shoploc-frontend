@@ -3,7 +3,7 @@ import { icon } from 'leaflet';
 import markerIcon from 'leaflet/dist/images/marker-icon.png';
 import markerIconRetina from 'leaflet/dist/images/marker-icon-2x.png';
 import markerShadow from 'leaflet/dist/images/marker-shadow.png';
-import { MapContainer, Marker, TileLayer, useMap } from 'react-leaflet';
+import { MapContainer, Marker, TileLayer, useMap, ZoomControl } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 
 const markerIconOptions = icon({
@@ -19,7 +19,10 @@ function MapCenter({ latitude, longitude }) {
     const map = useMap();
 
     useEffect(() => {
-        map.setView([latitude, longitude], map.getZoom());
+        const timer = setTimeout(() => {
+            map.setView([latitude, longitude], map.getZoom());
+        }, 400);
+        return () => clearTimeout(timer);
     }, [map, latitude, longitude]);
 
     return null;
@@ -39,8 +42,10 @@ export default function StoreLocationMap({ latitude, longitude, onChange, readOn
             <MapContainer
                 center={[latitude, longitude]}
                 zoom={16}
+                zoomControl={false}
                 style={{ height: '20rem', width: '100%' }}
             >
+                <ZoomControl zoomInTitle="Zoomer" zoomOutTitle="Dézoomer" />
                 <TileLayer
                     url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
                     attribution={'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}
@@ -49,6 +54,8 @@ export default function StoreLocationMap({ latitude, longitude, onChange, readOn
                 <Marker
                     position={[latitude, longitude]}
                     icon={markerIconOptions}
+                    alt="Position du commerce"
+                    title="Position du commerce"
                     draggable={!readOnly}
                     eventHandlers={{ dragend: updatePosition }}
                 />
