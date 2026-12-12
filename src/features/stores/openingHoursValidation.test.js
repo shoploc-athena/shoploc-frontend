@@ -44,6 +44,37 @@ describe('validation des horaires d’une journée', () => {
         expect(errors[2]).toBe('');
     });
 
+    it('signale chaque plage concernée par des chevauchements partiels multiples', () => {
+        const errors = validateOpeningSlots([
+            { openTime: '09:00', closeTime: '11:00' },
+            { openTime: '10:00', closeTime: '12:00' },
+            { openTime: '11:30', closeTime: '13:00' },
+            { openTime: '14:00', closeTime: '15:00' },
+        ]);
+        expect(errors).toEqual([
+            expect.stringMatching(/chevaucher/),
+            expect.stringMatching(/chevaucher/),
+            expect.stringMatching(/chevaucher/),
+            '',
+        ]);
+    });
+
+    it('conserve l’erreur d’une plage incomplète sans signaler de faux chevauchement', () => {
+        const errors = validateOpeningSlots([
+            { openTime: '09:00', closeTime: '' },
+            { openTime: '09:00', closeTime: '12:00' },
+        ]);
+        expect(errors).toEqual([expect.stringMatching(/valides/), '']);
+    });
+
+    it('accepte quatre plages distinctes', () => {
+        const slots = Array.from({ length: 4 }, (_, hour) => ({
+            openTime: `0${hour}:00`,
+            closeTime: `0${hour}:30`,
+        }));
+        expect(validateOpeningSlots(slots)).toEqual(['', '', '', '']);
+    });
+
     it('refuse une cinquième plage', () => {
         const slots = Array.from({ length: 5 }, (_, hour) => ({
             openTime: `0${hour}:00`,
