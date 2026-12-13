@@ -1,0 +1,136 @@
+import { useRef, useState } from 'react';
+import { validateOpeningSlots } from './openingHoursValidation';
+
+const DAYS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
+const emptySlot = () => ({ openTime: '', closeTime: '' });
+const emptyWeek = () => DAYS.map(() => []);
+
+export default function OpeningHoursEditor({ initialWeek = emptyWeek(), onSave }) {
+    const [week, setWeek] = useState(() => initialWeek.map((day) => day.map((slot) => ({ ...slot }))));
+    const [errors, setErrors] = useState([]);
+    const [validationMessage, setValidationMessage] = useState('');
+    const [saveMessage, setSaveMessage] = useState('');
+    const [saveError, setSaveError] = useState('');
+    const [saving, setSaving] = useState(false);
+    const savingRef = useRef(false);
+
+    function updateWeek(nextWeek) {
+        setWeek(nextWeek);
+        if (validationMessage) {
+            const nextErrors = nextWeek.map(validateOpeningSlots);
+            setErrors(nextErrors);
+            if (!nextErrors.some((day) => day.some(Boolean))) setValidationMessage('');
+        }
+        setSaveMessage('');
+        setSaveError('');
+    }
+
+    function updateDay(dayIndex, slots) {
+        updateWeek(week.map((day, index) => index === dayIndex ? slots : day));
+    }
+
+    function updateSlot(dayIndex, slotIndex, field, value) {
+        updateDay(dayIndex, week[dayIndex].map((slot, index) => (
+            index === slotIndex ? { ...slot, [field]: value } : slot
+        )));
+    }
+
+    function copyDay(dayIndex) {
+        updateWeek(week.map(() => week[dayIndex].map((slot) => ({ ...slot }))));
+    }
+
+    async function submit(event) {
+        event.preventDefault();
+        if (savingRef.current) return;
+        const nextErrors = week.map(validateOpeningSlots);
+        setErrors(nextErrors);
+        if (nextErrors.some((day) => day.some(Boolean))) {
+            setValidationMessage('Vérifiez les plages horaires indiquées.');
+            return;
+        }
+        setValidationMessage('');
+        setSaveMessage('');
+        setSaveError('');
+        savingRef.current = true;
+        setSaving(true);
+        try {
+            await onSave(week.map((slots, index) => ({
+                dayOfWeek: index + 1,
+                slots: slots.map((slot) => ({ ...slot })),
+            })));
+            setSaveMessage('Horaires enregistrés.');
+        } catch {
+            setSaveError('Impossible d’enregistrer les horaires. Réessayez.');
+        } finally {
+            savingRef.current = false;
+            setSaving(false);
+        }
+    }
+
+    return (
+        <form aria-label="Horaires d’ouverture" aria-busy={saving} onSubmit={submit} noValidate>
+            <p role="status">{saving ? 'Enregistrement des horaires…' : saveMessage}</p>
+            {validationMessage && <p role="alert">{validationMessage}</p>}
+            {saveError && <p role="alert">{saveError}</p>}
+            {DAYS.map((day, dayIndex) => (
+                <fieldset key={day} disabled={saving}>
+                    <legend>{day}</legend>
+                    <label htmlFor={`hours-closed-${dayIndex}`}>
+                        <input
+                            id={`hours-closed-${dayIndex}`}
+                            type="checkbox"
+                            checked={week[dayIndex].length === 0}
+                            onChange={(event) => updateDay(dayIndex, event.target.checked ? [] : [emptySlot()])}
+                        />
+                        Fermé
+                    </label>
+                    {week[dayIndex].map((slot, slotIndex) => {
+                        const prefix = `hours-${dayIndex}-${slotIndex}`;
+                        const error = errors[dayIndex]?.[slotIndex];
+                        return (
+                            <div key={slotIndex}>
+                                <label htmlFor={`${prefix}-open`}>Ouverture plage {slotIndex + 1}</label>
+                                <input
+                                    id={`${prefix}-open`}
+                                    type="time"
+                                    value={slot.openTime}
+                                    onChange={(event) => updateSlot(dayIndex, slotIndex, 'openTime', event.target.value)}
+                                    aria-invalid={error ? true : undefined}
+                                    aria-describedby={error ? `${prefix}-error` : undefined}
+                                />
+                                <label htmlFor={`${prefix}-close`}>Fermeture plage {slotIndex + 1}</label>
+                                <input
+                                    id={`${prefix}-close`}
+                                    type="time"
+                                    value={slot.closeTime}
+                                    onChange={(event) => updateSlot(dayIndex, slotIndex, 'closeTime', event.target.value)}
+                                    aria-invalid={error ? true : undefined}
+                                    aria-describedby={error ? `${prefix}-error` : undefined}
+                                />
+                                {error && <p id={`${prefix}-error`}>{error}</p>}
+                                <button
+                                    type="button"
+                                    aria-label={`Supprimer la plage ${slotIndex + 1} de ${day}`}
+                                    onClick={() => updateDay(dayIndex, week[dayIndex].filter((_, index) => index !== slotIndex))}
+                                >
+                                    Supprimer
+                                </button>
+                            </div>
+                        );
+                    })}
+                    {week[dayIndex].length > 0 && (
+                        <button
+                            type="button"
+                            disabled={week[dayIndex].length >= 4}
+                            onClick={() => updateDay(dayIndex, [...week[dayIndex], emptySlot()])}
+                        >
+                            Ajouter une plage
+                        </button>
+                    )}
+                    <button type="button" onClick={() => copyDay(dayIndex)}>Copier sur les autres jours</button>
+                </fieldset>
+            ))}
+            <button type="submit" disabled={saving}>Enregistrer les horaires</button>
+        </form>
+    );
+}
