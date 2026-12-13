@@ -55,6 +55,7 @@ describe('éditeur des horaires', () => {
         expect(screen.getByRole('alert').textContent).toMatch(/Vérifiez/);
         expect(day('Lundi').getByLabelText('Ouverture plage 1').getAttribute('aria-describedby')).toBe(error.id);
         expect(day('Lundi').getByLabelText('Fermeture plage 1').getAttribute('aria-describedby')).toBe(error.id);
+        expect(document.activeElement).toBe(day('Lundi').getByLabelText('Ouverture plage 1'));
         expect(onSave).not.toHaveBeenCalled();
         expect((await auditAccessibility(container)).violations).toEqual([]);
     });
@@ -91,6 +92,21 @@ describe('éditeur des horaires', () => {
         expect(day('Lundi').getByRole('button', { name: 'Ajouter une plage' }).disabled).toBe(true);
         fireEvent.click(day('Lundi').getByRole('button', { name: 'Supprimer la plage 4 de Lundi' }));
         expect(day('Lundi').getByRole('button', { name: 'Ajouter une plage' }).disabled).toBe(false);
+    });
+
+    it('déplace le focus vers la nouvelle plage, puis vers une plage restante après suppression', () => {
+        render(<OpeningHoursEditor onSave={vi.fn()} />);
+        openDay('Lundi');
+        const addButton = day('Lundi').getByRole('button', { name: 'Ajouter une plage' });
+        addButton.focus();
+        fireEvent.click(addButton);
+        expect(document.activeElement).toBe(day('Lundi').getByLabelText('Ouverture plage 2'));
+        const removeButton = day('Lundi').getByRole('button', { name: 'Supprimer la plage 2 de Lundi' });
+        removeButton.focus();
+        fireEvent.click(removeButton);
+        expect(document.activeElement).toBe(day('Lundi').getByLabelText('Ouverture plage 1'));
+        fireEvent.click(day('Lundi').getByRole('button', { name: 'Supprimer la plage 1 de Lundi' }));
+        expect(document.activeElement).toBe(day('Lundi').getByRole('checkbox', { name: 'Fermé' }));
     });
 
     it('affiche les horaires initiaux sans modifier les données fournies', () => {

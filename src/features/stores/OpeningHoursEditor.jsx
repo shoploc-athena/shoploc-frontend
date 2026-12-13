@@ -1,5 +1,6 @@
-import { useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { validateOpeningSlots } from './openingHoursValidation';
+import './OpeningHoursEditor.css';
 
 const DAYS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
 const emptySlot = () => ({ openTime: '', closeTime: '' });
@@ -13,6 +14,15 @@ export default function OpeningHoursEditor({ initialWeek = emptyWeek(), onSave }
     const [saveError, setSaveError] = useState('');
     const [saving, setSaving] = useState(false);
     const savingRef = useRef(false);
+    const formRef = useRef(null);
+    const focusTarget = useRef(null);
+
+    useLayoutEffect(() => {
+        if (focusTarget.current) {
+            formRef.current?.querySelector(`#${focusTarget.current}`)?.focus();
+            focusTarget.current = null;
+        }
+    }, [week, errors]);
 
     function updateWeek(nextWeek) {
         setWeek(nextWeek);
@@ -39,12 +49,24 @@ export default function OpeningHoursEditor({ initialWeek = emptyWeek(), onSave }
         updateWeek(week.map(() => week[dayIndex].map((slot) => ({ ...slot }))));
     }
 
+    function removeSlot(dayIndex, slotIndex) {
+        const remaining = week[dayIndex].filter((_, index) => index !== slotIndex);
+        focusTarget.current = remaining.length
+            ? `hours-${dayIndex}-${Math.min(slotIndex, remaining.length - 1)}-open`
+            : `hours-closed-${dayIndex}`;
+        updateDay(dayIndex, remaining);
+    }
+
     async function submit(event) {
         event.preventDefault();
         if (savingRef.current) return;
         const nextErrors = week.map(validateOpeningSlots);
+        const invalidDay = nextErrors.findIndex((day) => day.some(Boolean));
+        if (invalidDay !== -1) {
+            focusTarget.current = `hours-${invalidDay}-${nextErrors[invalidDay].findIndex(Boolean)}-open`;
+        }
         setErrors(nextErrors);
-        if (nextErrors.some((day) => day.some(Boolean))) {
+        if (invalidDay !== -1) {
             setValidationMessage('Vérifiez les plages horaires indiquées.');
             return;
         }
@@ -68,14 +90,15 @@ export default function OpeningHoursEditor({ initialWeek = emptyWeek(), onSave }
     }
 
     return (
-        <form aria-label="Horaires d’ouverture" aria-busy={saving} onSubmit={submit} noValidate>
+        <form ref={formRef} className="opening-hours-editor" aria-label="Horaires d’ouverture"
+              aria-busy={saving} onSubmit={submit} noValidate>
             <p role="status">{saving ? 'Enregistrement des horaires…' : saveMessage}</p>
             {validationMessage && <p role="alert">{validationMessage}</p>}
             {saveError && <p role="alert">{saveError}</p>}
             {DAYS.map((day, dayIndex) => (
                 <fieldset key={day} disabled={saving}>
                     <legend>{day}</legend>
-                    <label htmlFor={`hours-closed-${dayIndex}`}>
+                    <label className="opening-hours-closed" htmlFor={`hours-closed-${dayIndex}`}>
                         <input
                             id={`hours-closed-${dayIndex}`}
                             type="checkbox"
@@ -88,7 +111,7 @@ export default function OpeningHoursEditor({ initialWeek = emptyWeek(), onSave }
                         const prefix = `hours-${dayIndex}-${slotIndex}`;
                         const error = errors[dayIndex]?.[slotIndex];
                         return (
-                            <div key={slotIndex}>
+                            <div className="opening-hours-slot" key={slotIndex}>
                                 <label htmlFor={`${prefix}-open`}>Ouverture plage {slotIndex + 1}</label>
                                 <input
                                     id={`${prefix}-open`}
@@ -107,11 +130,11 @@ export default function OpeningHoursEditor({ initialWeek = emptyWeek(), onSave }
                                     aria-invalid={error ? true : undefined}
                                     aria-describedby={error ? `${prefix}-error` : undefined}
                                 />
-                                {error && <p id={`${prefix}-error`}>{error}</p>}
+                                {error && <p className="opening-hours-error" id={`${prefix}-error`}>{error}</p>}
                                 <button
                                     type="button"
                                     aria-label={`Supprimer la plage ${slotIndex + 1} de ${day}`}
-                                    onClick={() => updateDay(dayIndex, week[dayIndex].filter((_, index) => index !== slotIndex))}
+                                    onClick={() => removeSlot(dayIndex, slotIndex)}
                                 >
                                     Supprimer
                                 </button>
@@ -122,7 +145,10 @@ export default function OpeningHoursEditor({ initialWeek = emptyWeek(), onSave }
                         <button
                             type="button"
                             disabled={week[dayIndex].length >= 4}
-                            onClick={() => updateDay(dayIndex, [...week[dayIndex], emptySlot()])}
+                            onClick={() => {
+                                focusTarget.current = `hours-${dayIndex}-${week[dayIndex].length}-open`;
+                                updateDay(dayIndex, [...week[dayIndex], emptySlot()]);
+                            }}
                         >
                             Ajouter une plage
                         </button>
