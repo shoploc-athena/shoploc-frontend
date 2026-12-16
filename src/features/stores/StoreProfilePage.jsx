@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useDispatch } from 'react-redux';
 import AddressPicker from './AddressPicker';
+import StoreLocationMap from './StoreLocationMap';
 import './AddressPicker.css';
 import './StoreProfilePage.css';
 
@@ -48,6 +49,11 @@ function describedBy(counterId, error) {
     return error ? `${counterId} ${counterId}-error` : counterId;
 }
 
+function validCoordinate(value, min, max) {
+    const number = Number(value);
+    return value.trim() !== '' && Number.isFinite(number) && number >= min && number <= max;
+}
+
 function validateForm(form) {
     const errors = {};
     if (!form.name.trim() || form.name.length > 150) errors.name = FIELD_MESSAGES.name;
@@ -59,12 +65,10 @@ function validateForm(form) {
     if (hasLatitude !== hasLongitude) {
         errors.location = FIELD_MESSAGES.location;
     } else if (hasLatitude && hasLongitude) {
-        const latitude = Number(form.latitude);
-        const longitude = Number(form.longitude);
-        if (!Number.isFinite(latitude) || latitude < -90 || latitude > 90) {
+        if (!validCoordinate(form.latitude, -90, 90)) {
             errors.latitude = FIELD_MESSAGES.latitude;
         }
-        if (!Number.isFinite(longitude) || longitude < -180 || longitude > 180) {
+        if (!validCoordinate(form.longitude, -180, 180)) {
             errors.longitude = FIELD_MESSAGES.longitude;
         }
     }
@@ -200,6 +204,17 @@ export default function StoreProfilePage() {
         setStatusMessage('');
     }
 
+    function updateLocation(location) {
+        if (submitLock.current || saving) return;
+        setForm((previous) => ({ ...previous, ...location }));
+        setFieldErrors((previous) => {
+            const next = { ...previous };
+            for (const field of ['latitude', 'longitude', 'location']) delete next[field];
+            return next;
+        });
+        setStatusMessage('');
+    }
+
     async function saveProfile(event) {
         event.preventDefault();
         if (submitLock.current || saving) return;
@@ -275,6 +290,8 @@ export default function StoreProfilePage() {
     }
 
     const isUpdate = profile !== null;
+    const hasValidLocation = validCoordinate(form.latitude, -90, 90)
+        && validCoordinate(form.longitude, -180, 180);
 
     return (
         <section className="store-profile" aria-labelledby="store-profile-title">
@@ -402,6 +419,14 @@ export default function StoreProfilePage() {
                             )}
                             {fieldErrors.location && (
                                 <span id="store-location-error" role="alert">{fieldErrors.location}</span>
+                            )}
+                            {hasValidLocation && (
+                                <StoreLocationMap
+                                    latitude={Number(form.latitude)}
+                                    longitude={Number(form.longitude)}
+                                    onChange={updateLocation}
+                                    readOnly={saving}
+                                />
                             )}
                         </fieldset>
 
