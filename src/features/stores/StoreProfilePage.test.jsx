@@ -343,7 +343,7 @@ describe('StoreProfilePage', () => {
         });
         expect(screen.queryByRole('form', { name: 'Profil du commerce' })).toBeNull();
         const editButton = screen.getByRole('button', { name: 'Modifier le profil' });
-        expect(document.activeElement).toBe(editButton);
+        await waitFor(() => expect(document.activeElement).toBe(editButton));
         fireEvent.click(editButton);
         expect(screen.getByLabelText('Nom du commerce').value).toBe('Maison Levain Nord');
         expect(document.activeElement).toBe(screen.getByLabelText('Nom du commerce'));
