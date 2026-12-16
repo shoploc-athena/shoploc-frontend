@@ -11,6 +11,7 @@ import SessionManager from './features/auth/SessionManager';
 import OrderFlow from './features/orders/OrderFlow';
 import ProductList from './features/products/ProductList';
 import StoreProfilePage from './features/stores/StoreProfilePage';
+import StoreHoursPage from './features/stores/StoreHoursPage';
 import StoreDetail from './features/stores/StoreDetail';
 import StoreDirectory from './features/stores/StoreDirectory';
 
@@ -39,6 +40,7 @@ export default function App() {
                     <Route element={<ProtectedRoute role="MERCHANT" />}>
                         <Route path="merchant/articles" element={<MerchantArticles />} />
                         <Route path="merchant/store" element={<StoreProfilePage />} />
+                        <Route path="merchant/store/hours" element={<StoreHoursPage />} />
                         <Route path="merchant/*" element={<MerchantHome />} />
                     </Route>
                     <Route path="*" element={<NotFound />} />
@@ -106,6 +108,10 @@ function MerchantHome() {
                 <Link to="/merchant/store" aria-labelledby="merchant-home-store" aria-describedby="merchant-home-store-help">
                     <strong id="merchant-home-store">Gérer le profil du commerce</strong>
                     <span id="merchant-home-store-help">Modifiez les informations de votre commerce.</span>
+                </Link>
+                <Link to="/merchant/store/hours" aria-labelledby="merchant-home-hours" aria-describedby="merchant-home-hours-help">
+                    <strong id="merchant-home-hours">Gérer les horaires</strong>
+                    <span id="merchant-home-hours-help">Consultez la disponibilité de la gestion des horaires.</span>
                 </Link>
                 <Link to="/merchant/articles" aria-labelledby="merchant-home-articles" aria-describedby="merchant-home-articles-help">
                     <strong id="merchant-home-articles">Gérer mes articles</strong>

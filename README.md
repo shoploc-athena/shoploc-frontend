@@ -244,9 +244,11 @@ closing must be later than opening, and ranges cannot overlap. Adjacent ranges
 are accepted. The result contains one French error message per invalid range
 and an empty string per valid range, in the same order as the input.
 
-The merchant profile displays an unavailable message until a real hours service
-is connected. The editor integration is exercised with a mocked service in tests;
-it does not persist data in the application. The temporary service interface
+The protected route `/merchant/store/hours` checks that the merchant's store
+exists and displays an unavailable message until a real hours service is
+connected. The merchant profile also displays this message. The editor integration
+is exercised with a mocked service in tests; it does not persist data in the
+application. The temporary service interface
 loads a seven-day array of slot arrays with `load(storeId)` and saves the editor's
 `{ dayOfWeek, slots }` array with `save(storeId, week)`. This is not a confirmed
 backend contract. The store-service GET/PUT hours endpoints are not available on

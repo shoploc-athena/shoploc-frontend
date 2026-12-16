@@ -141,6 +141,26 @@ it('permet au commerçant de rejoindre son profil depuis son espace', async () =
     expect(window.location.pathname).toBe('/merchant/store');
 });
 
+it('protège la page des horaires et redirige une personne non connectée', async () => {
+    renderAt('/merchant/store/hours');
+    await screen.findByRole('heading', { name: 'Se connecter' });
+    expect(window.location.pathname).toBe('/login');
+});
+
+it('permet au commerçant de rejoindre la page des horaires depuis son espace', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+        ok: true, status: 200, json: async () => ({ id: 'store-123' }),
+    }));
+    const store = createAppStore();
+    store.dispatch(signedIn(makeToken({ role: 'MERCHANT' })));
+    renderAt('/merchant', store);
+
+    fireEvent.click(screen.getByRole('link', { name: 'Gérer les horaires' }));
+    expect(await screen.findByRole('heading', { name: 'Horaires du commerce' })).toBeTruthy();
+    expect(await screen.findByText('La gestion des horaires sera bientôt disponible.')).toBeTruthy();
+    expect(window.location.pathname).toBe('/merchant/store/hours');
+});
+
 it.each([
     { path: '/login', role: 'MERCHANT', permissions: [], expected: '/merchant', heading: 'Espace commerçant' },
     { path: '/login', role: 'ASSOCIATION', permissions: ['VALIDATE_MERCHANTS'], expected: '/admin', heading: 'Accueil de l’administration' },
