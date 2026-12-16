@@ -18,8 +18,8 @@ const FIELD_MESSAGES = {
     name: 'Saisissez un nom de commerce valide (150 caractères maximum).',
     description: 'La description ne peut pas dépasser 2 000 caractères.',
     address: 'Saisissez une adresse valide (255 caractères maximum).',
-    latitude: 'Saisissez une latitude comprise entre -90 et 90.',
-    longitude: 'Saisissez une longitude comprise entre -180 et 180.',
+    latitude: 'Saisissez une latitude comprise entre -90 et 90, avec 6 décimales maximum.',
+    longitude: 'Saisissez une longitude comprise entre -180 et 180, avec 6 décimales maximum.',
     location: 'Renseignez la latitude et la longitude ensemble.',
     pickupExpiryDelayMin: 'Saisissez un nombre entier de minutes supérieur à 0.',
 };
@@ -51,7 +51,8 @@ function describedBy(counterId, error) {
 
 function validCoordinate(value, min, max) {
     const number = Number(value);
-    return value.trim() !== '' && Number.isFinite(number) && number >= min && number <= max;
+    return /^-?(?:\d+(?:\.\d{1,6})?|\.\d{1,6})$/.test(value.trim())
+        && Number.isFinite(number) && number >= min && number <= max;
 }
 
 function validateForm(form) {
@@ -373,8 +374,13 @@ export default function StoreProfilePage() {
                         />
 
                         <fieldset>
-                            <legend>Position GPS (facultative)</legend>
-                            <p id="store-location-help">Indiquez les deux coordonnées ou laissez-les vides.</p>
+                            <legend>Saisir les coordonnées manuellement (facultatif)</legend>
+                            <p id="store-location-help">
+                                Indiquez les deux coordonnées avec 6 décimales maximum ou laissez-les vides.
+                            </p>
+                            {!form.latitude.trim() && !form.longitude.trim() && (
+                                <p>Votre commerce n'apparaîtra pas dans le calcul d'itinéraire.</p>
+                            )}
                             <label htmlFor="store-latitude">Latitude</label>
                             <input
                                 id="store-latitude"
@@ -382,7 +388,7 @@ export default function StoreProfilePage() {
                                 type="number"
                                 min="-90"
                                 max="90"
-                                step="any"
+                                step="0.000001"
                                 value={form.latitude}
                                 onChange={(event) => updateField('latitude', event.target.value)}
                                 aria-invalid={Boolean(fieldErrors.latitude || fieldErrors.location)}
@@ -403,7 +409,7 @@ export default function StoreProfilePage() {
                                 type="number"
                                 min="-180"
                                 max="180"
-                                step="any"
+                                step="0.000001"
                                 value={form.longitude}
                                 onChange={(event) => updateField('longitude', event.target.value)}
                                 aria-invalid={Boolean(fieldErrors.longitude || fieldErrors.location)}
