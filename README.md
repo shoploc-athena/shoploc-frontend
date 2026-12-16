@@ -112,6 +112,21 @@ The application calls the ShopLoc API with relative URLs (`/api/...`), so it nee
 
 Never commit secrets. Local environment files (`.env`, `.env.*`) are ignored by Git.
 
+### Article image gateway
+
+The nginx gateway forwards `/api/articles/` to `store-service`, preserving the
+path and query string. This allows the public catalogue to load image URLs
+returned by the backend. The backend only serves published article images on
+this public route.
+
+For `/api/stores/{storeId}/articles/{articleId}/images`, nginx allows a request
+body of up to 3 MiB, including multipart overhead. Other routes keep their
+existing limit. The backend remains responsible for enforcing its 2 MiB file
+limit, JPEG/PNG content and maximum of three images per article.
+
+The merchant image editor is not yet available. Listing existing images and
+securely previewing images of unpublished articles require backend support.
+
 ## Project structure
 
 ```text
@@ -150,6 +165,17 @@ pickup slots, both simulated payment methods, confirmation, order tracking,
 cancellation, and recovery from preview errors. The SonarCloud threshold is unchanged.
 The JSDOM axe audit excludes color contrast because JSDOM does not render layout; browser-based contrast checks and manual accessibility review remain necessary.
 The pipeline (`.github/workflows/ci.yml`) also builds the Docker image. On every push to `develop` and `main`, it publishes the image to the GitHub Container Registry (`ghcr.io/shoploc-athena/shoploc-frontend`), tagged with the branch name and the commit SHA (`latest` for `main`).
+
+The gateway test runs after the Docker build in CI. To run it locally with
+Docker available:
+
+```bash
+docker build -t shoploc-frontend .
+node scripts/test-gateway.mjs
+```
+
+It uses an isolated container and a simulated upstream to check routing, city
+headers and request-size limits; it does not test the real image service.
 
 ## Offline support (PWA)
 
@@ -208,6 +234,19 @@ The create, load and update endpoints are available in the merged
 GLOP-148; manual address and optional GPS entry remain available. Component tests
 use mocked API responses, so real backend integration and browser accessibility
 checks remain separate from these tests.
+
+### Opening-hours validation (GLOP-149)
+
+`validateOpeningSlots` in `src/features/stores/openingHoursValidation.js`
+validates one day's array of `{ openTime, closeTime }` values in `HH:mm` format.
+An empty array represents a closed day. Up to four same-day ranges are allowed;
+closing must be later than opening, and ranges cannot overlap. Adjacent ranges
+are accepted. The result contains one French error message per invalid range
+and an empty string per valid range, in the same order as the input.
+
+This validation is not yet connected to an editor or an API. The merchant
+hours screen, accessible interaction, and persistence require further work;
+the store-service GET/PUT hours endpoints are not available on `develop` yet.
 
 ### Merchant address suggestions (GLOP-148, PR 1)
 
