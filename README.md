@@ -265,17 +265,20 @@ The service still receives the visitor's IP address and normal browser request
 metadata. Requests use a separate service, not the authenticated ShopLoc API client.
 
 Use the up/down arrows and Enter, or click a suggestion, to fill the address and
-both GPS fields. Coordinates are displayed with six decimal places and sent to
-ShopLoc as numbers when the profile is saved. Editing the address manually clears
+both GPS fields. Suggested and marker coordinates use six decimal places; manual
+coordinates accept at most six and are sent to ShopLoc as numbers when the
+profile is saved. Editing the address manually clears
 both coordinates, including coordinates previously loaded or entered manually;
 they can then be entered again or filled by choosing a suggestion. Escape or
 leaving the field closes the list. Empty results and search failures are announced
 without preventing manual entry or saving an otherwise valid profile.
 
-This PR does not include a map or draggable marker. Leaflet and React-Leaflet
-are installed for the next PR: Leaflet provides the interactive map and marker,
-and React-Leaflet integrates them with React. Neither library is imported by
-the address suggestion feature.
+When both coordinates are valid, an OpenStreetMap map displays a draggable marker;
+manual coordinate fields provide a keyboard alternative. Without coordinates,
+the form warns that the store will not appear in itinerary calculations.
+Leaflet provides the map and marker, and React-Leaflet integrates them with React.
+Map tiles are requested from OpenStreetMap, which receives the visitor's IP address
+and normal browser request metadata.
 
 Service, component and form-integration tests simulate external responses;
 they require neither the geocoding service nor a running backend:
