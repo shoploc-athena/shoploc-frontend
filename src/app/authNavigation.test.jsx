@@ -267,3 +267,107 @@ it('refuse un appel authentifié lorsque la session est déjà expirée', async 
     expect(fetch).not.toHaveBeenCalled();
     expect(store.getState().auth.token).toBeNull();
 });
+function problem(status, code) {
+    return new Response(JSON.stringify({ status, code }), {
+        status, headers: { 'Content-Type': 'application/problem+json' },
+    });
+}
+
+it('un 403 PASSWORD_CHANGE_REQUIRED restreint la session et ouvre le changement de mot de passe', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(problem(403, 'PASSWORD_CHANGE_REQUIRED')));
+    const store = storeWithSession('ASSOCIATION');
+    renderAt('/admin', store);
+    let response;
+    await act(async () => {
+        response = await createApiClient(store)('/api/merchant-requests');
+    });
+
+    await screen.findByRole('heading', { name: 'Changer le mot de passe' });
+    expect(window.location.pathname).toBe('/change-password');
+    expect(store.getState().auth.passwordChangeRequired).toBe(true);
+    expect(store.getState().auth.token).toBe('session-test');
+    // The caller can still read the body
+    expect((await response.json()).code).toBe('PASSWORD_CHANGE_REQUIRED');
+});
+
+it.each([
+    { label: 'un autre 403', response: () => problem(403, 'ACCOUNT_DISABLED') },
+    { label: 'un 403 sans corps JSON', response: () => new Response('Forbidden', { status: 403 }) },
+])('$label ne restreint pas la session', async ({ response }) => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response()));
+    const store = storeWithSession('ASSOCIATION');
+    await createApiClient(store)('/api/merchant-requests');
+
+    expect(store.getState().auth.passwordChangeRequired).toBeFalsy();
+});
+
+it('redirige une session restreinte depuis les espaces protégés', async () => {
+    vi.stubGlobal('fetch', vi.fn());
+    const store = createAppStore();
+    store.dispatch(signedIn(makeToken({ role: 'ASSOCIATION', passwordChangeRequired: true })));
+    renderAt('/admin', store);
+
+    await screen.findByRole('heading', { name: 'Changer le mot de passe' });
+    expect(window.location.pathname).toBe('/change-password');
+    expect(screen.getByText('Vous devez choisir un nouveau mot de passe avant d’utiliser l’application.'))
+        .toBeDefined();
+});
+
+it('renvoie vers la connexion pour changer le mot de passe sans session', async () => {
+    vi.stubGlobal('fetch', vi.fn());
+    renderAt('/change-password');
+
+    await screen.findByRole('heading', { name: 'Se connecter' });
+    expect(window.location.pathname).toBe('/login');
+});
+
+it.each(['/', '/register/merchant', '/prototype/commande', '/merchant'])(
+    'une session restreinte n’ouvre aucun autre écran (%s)',
+    async (path) => {
+        vi.stubGlobal('fetch', vi.fn());
+        const store = createAppStore();
+        store.dispatch(signedIn(makeToken({ role: 'ASSOCIATION', passwordChangeRequired: true })));
+        renderAt(path, store);
+
+        await screen.findByRole('heading', { name: 'Changer le mot de passe' });
+        expect(window.location.pathname).toBe('/change-password');
+        expect(screen.queryByRole('link', { name: 'Accueil' })).toBeNull();
+        expect(screen.queryByRole('link', { name: 'Espace association' })).toBeNull();
+        expect(screen.getByRole('button', { name: 'Se déconnecter' })).toBeDefined();
+    },
+);
+
+it('la déconnexion depuis une session restreinte ramène à la connexion', async () => {
+    vi.stubGlobal('fetch', vi.fn());
+    const store = createAppStore();
+    store.dispatch(signedIn(makeToken({ role: 'ASSOCIATION', passwordChangeRequired: true })));
+    renderAt('/change-password', store);
+    fireEvent.click(await screen.findByRole('button', { name: 'Se déconnecter' }));
+
+    await screen.findByRole('heading', { name: 'Se connecter' });
+    expect(store.getState().auth.token).toBeNull();
+});
+
+it('un changement valide ouvre l’espace association avec « Mot de passe modifié »', async () => {
+    const fresh = makeToken({ role: 'ASSOCIATION', permissions: ['VALIDATE_MERCHANTS'] });
+    vi.stubGlobal('fetch', vi.fn(async (path) => (path === '/api/users/me/password'
+        ? new Response(JSON.stringify({ accessToken: fresh, passwordChangeRequired: false }), {
+            status: 200, headers: { 'Content-Type': 'application/json' },
+        })
+        : new Response(JSON.stringify({ count: 0 }), {
+            status: 200, headers: { 'Content-Type': 'application/json' },
+        }))));
+    const store = createAppStore();
+    store.dispatch(signedIn(makeToken({ role: 'ASSOCIATION', passwordChangeRequired: true })));
+    renderAt('/change-password', store);
+    fireEvent.change(await screen.findByLabelText('Mot de passe actuel'), { target: { value: 'mot-de-passe-initial' } });
+    fireEvent.change(screen.getByLabelText('Nouveau mot de passe'), { target: { value: 'nouveau-mot-de-passe-solide' } });
+    fireEvent.change(screen.getByLabelText('Confirmer le nouveau mot de passe'), {
+        target: { value: 'nouveau-mot-de-passe-solide' },
+    });
+    fireEvent.submit(screen.getByRole('form', { name: 'Changement de mot de passe' }));
+
+    expect(await screen.findByText('Mot de passe modifié')).toBeDefined();
+    expect(window.location.pathname).toBe('/admin');
+    expect(store.getState().auth.passwordChangeRequired).toBe(false);
+});
