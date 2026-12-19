@@ -171,9 +171,9 @@ export default function ChangePasswordPage() {
                                aria-invalid={error?.field === 'new' || undefined}
                                readOnly={pending} required />
                         <button type="button" className="password-toggle" aria-controls="new-password"
+                                aria-label={`${showNew ? 'Masquer' : 'Afficher'} le nouveau mot de passe`}
                                 onClick={() => setShowNew((value) => !value)}>
                             {showNew ? 'Masquer' : 'Afficher'}
-                            <span className="visually-hidden"> le nouveau mot de passe</span>
                         </button>
                     </div>
                 </div>
