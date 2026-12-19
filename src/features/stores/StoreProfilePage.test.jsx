@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createAppStore } from '../../app/store';
@@ -24,11 +24,13 @@ function response(status, body) {
     };
 }
 
-function renderPage() {
+function renderPage(openingHoursService) {
     const store = createAppStore();
     return {
         store,
-        ...render(<Provider store={store}><StoreProfilePage /></Provider>),
+        ...render(<Provider store={store}>
+            <StoreProfilePage openingHoursService={openingHoursService} />
+        </Provider>),
     };
 }
 
@@ -42,6 +44,110 @@ afterEach(() => {
 });
 
 describe('StoreProfilePage', () => {
+    it('indique que les horaires sont indisponibles sans proposer de fausse sauvegarde', async () => {
+        vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response(200, existingStore)));
+        const { container } = renderPage();
+
+        expect(await screen.findByText('La gestion des horaires sera bientôt disponible.')).toBeTruthy();
+        expect(screen.queryByRole('form', { name: 'Horaires d’ouverture' })).toBeNull();
+        expect((await auditAccessibility(container)).violations).toEqual([]);
+    });
+
+    it('charge et enregistre les horaires via le service fourni sans soumettre le profil', async () => {
+        vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response(200, existingStore)));
+        const week = [[{ openTime: '09:00', closeTime: '12:00' }], [], [], [], [], [], []];
+        const service = { load: vi.fn().mockResolvedValue(week), save: vi.fn().mockResolvedValue() };
+        renderPage(service);
+
+        const monday = within(await screen.findByRole('group', { name: 'Lundi' }));
+        expect(monday.getByLabelText('Ouverture plage 1').value).toBe('09:00');
+        expect(service.load).toHaveBeenCalledWith(existingStore.id);
+        fireEvent.change(monday.getByLabelText('Ouverture plage 1'), { target: { value: '10:00' } });
+        fireEvent.click(screen.getByRole('button', { name: 'Enregistrer les horaires' }));
+
+        expect(await screen.findByText('Horaires enregistrés.')).toBeTruthy();
+        expect(service.save).toHaveBeenCalledWith(existingStore.id, [
+            { dayOfWeek: 1, slots: [{ openTime: '10:00', closeTime: '12:00' }] },
+            ...Array.from({ length: 6 }, (_, index) => ({ dayOfWeek: index + 2, slots: [] })),
+        ]);
+        expect(fetch).toHaveBeenCalledTimes(1);
+    });
+
+    it('annonce le chargement des horaires avant d’afficher l’éditeur', async () => {
+        vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response(200, existingStore)));
+        let finishLoading;
+        const service = {
+            load: vi.fn(() => new Promise((resolve) => { finishLoading = resolve; })),
+            save: vi.fn(),
+        };
+        renderPage(service);
+
+        expect(await screen.findByText('Chargement des horaires…')).toBeTruthy();
+        expect(screen.queryByRole('form', { name: 'Horaires d’ouverture' })).toBeNull();
+        finishLoading([[], [], [], [], [], [], []]);
+        expect(await screen.findByRole('form', { name: 'Horaires d’ouverture' })).toBeTruthy();
+    });
+
+    it.each([
+        [[{ openTime: 'invalide', closeTime: '12:00' }]],
+        [[{ openTime: '09:00', closeTime: '12:00' }, { openTime: '11:00', closeTime: '13:00' }]],
+        [Array.from({ length: 5 }, (_, index) => ({
+            openTime: `${String(index + 9).padStart(2, '0')}:00`,
+            closeTime: `${String(index + 10).padStart(2, '0')}:00`,
+        }))],
+    ])('refuse les horaires chargés qui ne peuvent pas être édités correctement', async (monday) => {
+        vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response(200, existingStore)));
+        const service = {
+            load: vi.fn().mockResolvedValue([monday, [], [], [], [], [], []]),
+            save: vi.fn(),
+        };
+        renderPage(service);
+
+        expect(await screen.findByText('Impossible de charger les horaires. Réessayez.')).toBeTruthy();
+        expect(screen.queryByRole('form', { name: 'Horaires d’ouverture' })).toBeNull();
+        expect(service.save).not.toHaveBeenCalled();
+    });
+
+    it('permet de réessayer après un chargement invalide et conserve la saisie après une erreur de sauvegarde', async () => {
+        vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response(200, existingStore)));
+        const service = {
+            load: vi.fn().mockResolvedValueOnce([]).mockResolvedValueOnce([[], [], [], [], [], [], []]),
+            save: vi.fn().mockRejectedValue(new Error('offline')),
+        };
+        renderPage(service);
+
+        expect(await screen.findByText('Impossible de charger les horaires. Réessayez.')).toBeTruthy();
+        fireEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
+        const monday = within(await screen.findByRole('group', { name: 'Lundi' }));
+        fireEvent.click(monday.getByRole('checkbox', { name: 'Fermé' }));
+        fireEvent.change(monday.getByLabelText('Ouverture plage 1'), { target: { value: '09:00' } });
+        fireEvent.change(monday.getByLabelText('Fermeture plage 1'), { target: { value: '12:00' } });
+        fireEvent.click(screen.getByRole('button', { name: 'Enregistrer les horaires' }));
+
+        expect(await screen.findByText('Impossible d’enregistrer les horaires. Réessayez.')).toBeTruthy();
+        expect(monday.getByLabelText('Ouverture plage 1').value).toBe('09:00');
+        expect(screen.queryByText('Horaires enregistrés.')).toBeNull();
+    });
+
+    it('attend la création du commerce avant de charger ses horaires', async () => {
+        vi.stubGlobal('fetch', vi.fn()
+            .mockResolvedValueOnce(response(404))
+            .mockResolvedValueOnce(response(201, existingStore)));
+        const service = {
+            load: vi.fn().mockResolvedValue([[], [], [], [], [], [], []]),
+            save: vi.fn(),
+        };
+        renderPage(service);
+
+        expect(await screen.findByText('Créez d’abord votre commerce pour gérer ses horaires.')).toBeTruthy();
+        expect(service.load).not.toHaveBeenCalled();
+        fireEvent.change(screen.getByLabelText('Nom du commerce'), { target: { value: existingStore.name } });
+        fireEvent.change(screen.getByLabelText('Adresse'), { target: { value: existingStore.address } });
+        submitForm();
+        await screen.findByRole('form', { name: 'Horaires d’ouverture' });
+        expect(service.load).toHaveBeenCalledWith(existingStore.id);
+    });
+
     it('efface les coordonnées préchargées ou saisies manuellement quand l’adresse change', async () => {
         vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response(200, existingStore)));
         renderPage();
@@ -237,7 +343,7 @@ describe('StoreProfilePage', () => {
         });
         expect(screen.queryByRole('form', { name: 'Profil du commerce' })).toBeNull();
         const editButton = screen.getByRole('button', { name: 'Modifier le profil' });
-        expect(document.activeElement).toBe(editButton);
+        await waitFor(() => expect(document.activeElement).toBe(editButton));
         fireEvent.click(editButton);
         expect(screen.getByLabelText('Nom du commerce').value).toBe('Maison Levain Nord');
         expect(document.activeElement).toBe(screen.getByLabelText('Nom du commerce'));
