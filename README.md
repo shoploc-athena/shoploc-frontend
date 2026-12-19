@@ -244,15 +244,12 @@ closing must be later than opening, and ranges cannot overlap. Adjacent ranges
 are accepted. The result contains one French error message per invalid range
 and an empty string per valid range, in the same order as the input.
 
-The protected route `/merchant/store/hours` checks that the merchant's store
-exists and displays an unavailable message until a real hours service is
-connected. The merchant profile also displays this message. The editor integration
-is exercised with a mocked service in tests; it does not persist data in the
-application. The temporary service interface
-loads a seven-day array of slot arrays with `load(storeId)` and saves the editor's
-`{ dayOfWeek, slots }` array with `save(storeId, week)`. This is not a confirmed
-backend contract. The store-service GET/PUT hours endpoints are not available on
-`develop` yet; agree on their contract before connecting and enabling the editor.
+The protected route `/merchant/store/hours` and the merchant profile load and save
+the store's hours through `GET` and `PUT /api/stores/{id}/opening-hours`. The PUT
+replaces the full week; closed days have no ranges. The editor converts its grouped
+days to the flat API list and reports loading or saving failures without claiming
+success. These endpoints require store-service GLOP-138 (PR #46), which is not yet
+merged into `develop`; real backend integration must be verified after deployment.
 
 ### Merchant address suggestions (GLOP-148, PR 1)
 

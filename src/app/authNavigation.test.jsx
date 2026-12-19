@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import { configureStore } from '@reduxjs/toolkit';
 import App from '../App';
@@ -148,17 +148,88 @@ it('protège la page des horaires et redirige une personne non connectée', asyn
 });
 
 it('permet au commerçant de rejoindre la page des horaires depuis son espace', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
-        ok: true, status: 200, json: async () => ({ id: 'store-123' }),
-    }));
+    vi.stubGlobal('fetch', vi.fn((url) => Promise.resolve({
+        ok: true, status: 200, json: async () => (
+            url === '/api/stores/mine' ? { id: 'store-123' } : []
+        ),
+    })));
     const store = createAppStore();
     store.dispatch(signedIn(makeToken({ role: 'MERCHANT' })));
     renderAt('/merchant', store);
 
     fireEvent.click(screen.getByRole('link', { name: 'Gérer les horaires' }));
     expect(await screen.findByRole('heading', { name: 'Horaires du commerce' })).toBeTruthy();
-    expect(await screen.findByText('La gestion des horaires sera bientôt disponible.')).toBeTruthy();
+    expect(await screen.findByRole('form', { name: 'Horaires d’ouverture' })).toBeTruthy();
     expect(window.location.pathname).toBe('/merchant/store/hours');
+});
+
+it('charge, enregistre et recharge les horaires via le contrat API', async () => {
+    let ranges = [
+        { dayOfWeek: 1, openTime: '09:00', closeTime: '12:00' },
+        { dayOfWeek: 1, openTime: '13:00', closeTime: '18:00' },
+        { dayOfWeek: 7, openTime: '10:00', closeTime: '11:00' },
+    ];
+    vi.stubGlobal('fetch', vi.fn((url, options) => {
+        if (url === '/api/stores/mine') {
+            return Promise.resolve({ ok: true, status: 200, json: async () => ({ id: 'store-123' }) });
+        }
+        if (options.method === 'PUT') ranges = JSON.parse(options.body);
+        return Promise.resolve({ ok: true, status: 200, json: async () => ranges });
+    }));
+    const store = createAppStore();
+    const token = makeToken({ role: 'MERCHANT' });
+    store.dispatch(signedIn(token));
+    const { unmount } = renderAt('/merchant/store/hours', store);
+
+    const monday = within(await screen.findByRole('group', { name: 'Lundi' }));
+    expect(monday.getByLabelText('Ouverture plage 2').value).toBe('13:00');
+    fireEvent.change(monday.getByLabelText('Ouverture plage 1'), { target: { value: '08:30' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer les horaires' }));
+    expect(await screen.findByText('Horaires enregistrés.')).toBeTruthy();
+
+    const [url, options] = fetch.mock.calls.find(([, request]) => request.method === 'PUT');
+    expect(url).toBe('/api/stores/store-123/opening-hours');
+    expect(options.headers.get('Authorization')).toBe(`Bearer ${token}`);
+    expect(JSON.parse(options.body)).toEqual([
+        { dayOfWeek: 1, openTime: '08:30', closeTime: '12:00' },
+        { dayOfWeek: 1, openTime: '13:00', closeTime: '18:00' },
+        { dayOfWeek: 7, openTime: '10:00', closeTime: '11:00' },
+    ]);
+
+    unmount();
+    renderAt('/merchant/store/hours', store);
+    expect(within(await screen.findByRole('group', { name: 'Lundi' }))
+        .getByLabelText('Ouverture plage 1').value).toBe('08:30');
+    expect(within(screen.getByRole('group', { name: 'Mardi' }))
+        .getByRole('checkbox', { name: 'Fermé' }).checked).toBe(true);
+});
+
+it('signale une réponse invalide et conserve la saisie après un échec de sauvegarde', async () => {
+    let reads = 0;
+    vi.stubGlobal('fetch', vi.fn((url, options) => {
+        if (url === '/api/stores/mine') {
+            return Promise.resolve({ ok: true, status: 200, json: async () => ({ id: 'store-123' }) });
+        }
+        if (options.method === 'PUT') return Promise.resolve({ ok: false, status: 403 });
+        reads += 1;
+        return Promise.resolve({ ok: true, status: 200, json: async () => (
+            reads === 1 ? [{ dayOfWeek: 8, openTime: '09:00', closeTime: '12:00' }] : []
+        ) });
+    }));
+    const store = createAppStore();
+    store.dispatch(signedIn(makeToken({ role: 'MERCHANT' })));
+    renderAt('/merchant/store/hours', store);
+
+    expect(await screen.findByText('Impossible de charger les horaires. Réessayez.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
+    const monday = within(await screen.findByRole('group', { name: 'Lundi' }));
+    fireEvent.click(monday.getByRole('checkbox', { name: 'Fermé' }));
+    fireEvent.change(monday.getByLabelText('Ouverture plage 1'), { target: { value: '09:00' } });
+    fireEvent.change(monday.getByLabelText('Fermeture plage 1'), { target: { value: '12:00' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer les horaires' }));
+    expect(await screen.findByText('Impossible d’enregistrer les horaires. Réessayez.')).toBeTruthy();
+    expect(monday.getByLabelText('Ouverture plage 1').value).toBe('09:00');
+    expect(screen.queryByText('Horaires enregistrés.')).toBeNull();
 });
 
 it.each([

@@ -1,4 +1,5 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { useDispatch } from 'react-redux';
 import {
     BrowserRouter, Link, Navigate, Outlet, Route, Routes, useLocation, useParams,
 } from 'react-router-dom';
@@ -14,6 +15,7 @@ import StoreProfilePage from './features/stores/StoreProfilePage';
 import StoreHoursPage from './features/stores/StoreHoursPage';
 import StoreDetail from './features/stores/StoreDetail';
 import StoreDirectory from './features/stores/StoreDirectory';
+import { createOpeningHoursService } from './features/stores/openingHoursService';
 
 // Loaded on demand, only once the route guard accepted the user: customers never download it
 const AdminArea = lazy(() => import('./features/admin/AdminArea'));
@@ -28,6 +30,8 @@ const DEMO_STORES = [
 ];
 
 export default function App() {
+    const dispatch = useDispatch();
+    const openingHoursService = useMemo(() => createOpeningHoursService(dispatch), [dispatch]);
     return (
         <BrowserRouter>
             <SessionManager />
@@ -39,8 +43,8 @@ export default function App() {
                     <Route path="register/merchant" element={<MerchantRegistrationPage />} />
                     <Route element={<ProtectedRoute role="MERCHANT" />}>
                         <Route path="merchant/articles" element={<MerchantArticles />} />
-                        <Route path="merchant/store" element={<StoreProfilePage />} />
-                        <Route path="merchant/store/hours" element={<StoreHoursPage />} />
+                        <Route path="merchant/store" element={<StoreProfilePage openingHoursService={openingHoursService} />} />
+                        <Route path="merchant/store/hours" element={<StoreHoursPage openingHoursService={openingHoursService} />} />
                         <Route path="merchant/*" element={<MerchantHome />} />
                     </Route>
                     <Route path="*" element={<NotFound />} />
@@ -111,7 +115,7 @@ function MerchantHome() {
                 </Link>
                 <Link to="/merchant/store/hours" aria-labelledby="merchant-home-hours" aria-describedby="merchant-home-hours-help">
                     <strong id="merchant-home-hours">Gérer les horaires</strong>
-                    <span id="merchant-home-hours-help">Consultez la disponibilité de la gestion des horaires.</span>
+                    <span id="merchant-home-hours-help">Modifiez les horaires d’ouverture de votre commerce.</span>
                 </Link>
                 <Link to="/merchant/articles" aria-labelledby="merchant-home-articles" aria-describedby="merchant-home-articles-help">
                     <strong id="merchant-home-articles">Gérer mes articles</strong>
