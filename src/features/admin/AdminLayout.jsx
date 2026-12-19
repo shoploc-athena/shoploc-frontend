@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import RouteNotice from '../../app/RouteNotice';
 import { signedOut } from '../auth/authSlice';
 import { ADMIN_MENU, visibleEntries } from './menu';
 
@@ -61,7 +62,7 @@ export default function AdminLayout({ menu = ADMIN_MENU }) {
                         ))}
                     </ul>
                 </nav>
-                <main id="admin-content" tabIndex={-1} className="admin-content"><Outlet /></main>
+                <main id="admin-content" tabIndex={-1} className="admin-content"><RouteNotice /><Outlet /></main>
             </div>
         </div>
     );
