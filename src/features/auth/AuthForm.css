@@ -12,7 +12,8 @@
     margin: 0 0 0.5rem;
 }
 
-.auth-card #login-help {
+.auth-card #login-help,
+.auth-card #password-rule {
     margin: 0 0 1.5rem;
     color: #435b4e;
 }
@@ -112,4 +113,41 @@
     .registration-card input[aria-invalid="true"] ~ p:not(#registration-password-help) {
         color: #87281f;
     }
+}
+
+.auth-card .password-field {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.auth-card .password-field input {
+    flex: 1;
+    min-width: 0;
+}
+
+.auth-card .password-toggle {
+    border-color: #176345;
+    background: #fff;
+    color: #176345;
+}
+
+.auth-card .password-toggle:hover:not(:disabled) {
+    background: #eef5f1;
+}
+
+.auth-card .password-error p {
+    margin: 0;
+}
+
+.auth-card .password-error button {
+    margin-top: 0.75rem;
+}
+
+.auth-card .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
 }
