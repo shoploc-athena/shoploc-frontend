@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import ArticleForm from './ArticleForm';
+import ArticleImageUpload from './ArticleImageUpload';
 import StockEditor from './StockEditor';
 import { apiRequest, articlePath, jsonOptions, problemCode, readArticlePage, UNAVAILABLE } from './articleApi';
 import { formatPriceCents } from './prices';
@@ -177,6 +178,8 @@ function ArticlesPage() {
                                     <td><div className="article-actions">
                                         <button type="button" disabled={saving || Boolean(editor)} aria-label={`Modifier ${article.name}`}
                                             onClick={() => { setEditor({ article }); setFormError(null); setNameError(null); setNotice(null); }}>Modifier</button>
+                                        <ArticleImageUpload storeId={store.id} article={article}
+                                            disabled={saving || Boolean(editor)} begin={begin} end={end} />
                                         {article.published && (
                                             <button type="button" disabled={saving || Boolean(editor)} aria-label={`Retirer ${article.name} du catalogue`}
                                                 onClick={() => saveArticle({

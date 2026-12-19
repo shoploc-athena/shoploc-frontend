@@ -73,6 +73,76 @@ it('charge la liste privée et affiche les stocks, les états et les prix sans v
     expect((await auditAccessibility(container)).violations).toEqual([]);
 });
 
+it('envoie une image valide en multipart pour l’article choisi', async () => {
+    const imagePath = `${BASE}/service-1/images`;
+    const { fetchMock, container } = setup((path, options) => {
+        if (path === PAGE) return answer(200, page([product, service]));
+        if (path === imagePath && options.method === 'POST') return answer(201, { id: 'image-1' });
+        throw new Error(`Unexpected request: ${path}`);
+    });
+    await screen.findByRole('rowheader', { name: 'Livraison' });
+    fireEvent.click(screen.getByRole('button', { name: 'Ajouter une image à Livraison' }));
+    const form = screen.getByRole('form', { name: 'Ajouter une image à Livraison' });
+    const file = new File(['image'], 'photo.png', { type: 'image/png' });
+    fireEvent.change(within(form).getByLabelText('Image pour Livraison'), { target: { files: [file] } });
+    fireEvent.submit(form);
+
+    expect(await within(form).findByText('Image ajoutée.')).toBeTruthy();
+    const [, options] = calls(fetchMock, imagePath, 'POST')[0];
+    expect(options.body.get('file')).toBe(file);
+    expect(options.headers.get('Authorization')).toMatch(/^Bearer /);
+    expect(options.headers.get('Content-Type')).toBeNull();
+    expect(within(form).getByText(/images existantes ne peuvent pas encore/)).toBeTruthy();
+    expect((await auditAccessibility(container)).violations).toEqual([]);
+});
+
+it('refuse les fichiers invalides sans appeler le serveur', async () => {
+    const imagePath = `${BASE}/product-1/images`;
+    const { fetchMock } = setup((path) => {
+        if (path === PAGE) return answer(200, page([product]));
+        throw new Error(`Unexpected request: ${path}`);
+    });
+    await screen.findByRole('rowheader', { name: 'Pain' });
+    fireEvent.click(screen.getByRole('button', { name: 'Ajouter une image à Pain' }));
+    const form = screen.getByRole('form', { name: 'Ajouter une image à Pain' });
+    const input = within(form).getByLabelText('Image pour Pain');
+    fireEvent.submit(form);
+    expect(within(form).getByRole('alert').textContent).toContain('Sélectionnez une image');
+    fireEvent.change(input, { target: { files: [new File(['gif'], 'photo.gif', { type: 'image/gif' })] } });
+    fireEvent.submit(form);
+    expect(within(form).getByRole('alert').textContent).toContain('Format non accepté');
+    fireEvent.change(input, { target: { files: [new File([new Uint8Array(2 * 1024 * 1024 + 1)], 'photo.png', { type: 'image/png' })] } });
+    fireEvent.submit(form);
+    expect(within(form).getByRole('alert').textContent).toContain('Image trop lourde');
+    expect(calls(fetchMock, imagePath, 'POST')).toHaveLength(0);
+});
+
+it('signale la limite du serveur et les envois au résultat incertain', async () => {
+    const imagePath = `${BASE}/product-1/images`;
+    let attempts = 0;
+    setup((path, options) => {
+        if (path === PAGE) return answer(200, page([product]));
+        if (path === imagePath && options.method === 'POST') {
+            attempts += 1;
+            if (attempts === 1) return answer(409);
+            throw new Error('offline');
+        }
+        throw new Error(`Unexpected request: ${path}`);
+    });
+    await screen.findByRole('rowheader', { name: 'Pain' });
+    fireEvent.click(screen.getByRole('button', { name: 'Ajouter une image à Pain' }));
+    const form = screen.getByRole('form', { name: 'Ajouter une image à Pain' });
+    fireEvent.change(within(form).getByLabelText('Image pour Pain'), {
+        target: { files: [new File(['image'], 'photo.jpg', { type: 'image/jpeg' })] },
+    });
+    fireEvent.submit(form);
+    expect((await within(form).findByRole('alert')).textContent).toContain('limite de trois images');
+    await waitFor(() => expect(within(form).getByRole('button', { name: 'Envoyer l’image' }).disabled).toBe(false));
+    fireEvent.submit(form);
+    await waitFor(() => expect(within(form).getByRole('alert').textContent).toContain('a peut-être réussi'));
+    expect(within(form).queryByText('Image ajoutée.')).toBeNull();
+});
+
 it('crée un produit puis un service, avec des centimes exacts et sans stock pour le service', async () => {
     const items = [];
     const { fetchMock } = setup((path, options) => {
