@@ -1,4 +1,16 @@
-import { sessionExpired, SESSION_EXPIRED } from '../features/auth/authSlice';
+import { passwordChangeDemanded, sessionExpired, SESSION_EXPIRED } from '../features/auth/authSlice';
+
+export const PASSWORD_CHANGE_REQUIRED = 'PASSWORD_CHANGE_REQUIRED';
+
+// Reads the problem code without consuming the body the caller will read
+async function problemCode(response) {
+    try {
+        if (!response.headers.get('Content-Type')?.includes('json')) return null;
+        return (await response.clone().json())?.code ?? null;
+    } catch {
+        return null;
+    }
+}
 
 export function createApiClient(store) {
     return async function apiRequest(path, options = {}, { anonymous = false } = {}) {
@@ -27,6 +39,11 @@ export function createApiClient(store) {
         if (response.status === 401 && !anonymous
             && store.getState().auth.token === token) {
             store.dispatch(sessionExpired());
+        }
+        if (response.status === 403 && !anonymous && token
+            && store.getState().auth.token === token
+            && await problemCode(response) === PASSWORD_CHANGE_REQUIRED) {
+            store.dispatch(passwordChangeDemanded());
         }
         return response;
     };
