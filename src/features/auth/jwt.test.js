@@ -24,13 +24,22 @@ describe('readSession', () => {
         { claim: undefined, expected: false },
         { claim: false, expected: false },
         { claim: true, expected: true },
-    ])('reads passwordChangeRequired $claim as $expected', ({ claim, expected }) => {
+    ])('reads the pwd_change_required claim $claim as $expected', ({ claim, expected }) => {
         const token = makeToken({ role: 'ASSOCIATION', passwordChangeRequired: claim });
 
         expect(readSession(token).passwordChangeRequired).toBe(expected);
     });
 
-    it('rejects a passwordChangeRequired claim that is not a boolean', () => {
+    it('ignores a passwordChangeRequired claim: only the login response uses that name', () => {
+        const token = makeToken({ role: 'ASSOCIATION' }).split('.');
+        const claims = JSON.parse(atob(token[1].replaceAll('-', '+').replaceAll('_', '/')));
+        token[1] = btoa(JSON.stringify({ ...claims, passwordChangeRequired: true }))
+            .replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
+
+        expect(readSession(token.join('.')).passwordChangeRequired).toBe(false);
+    });
+
+    it('rejects a pwd_change_required claim that is not a boolean', () => {
         const token = makeToken({ passwordChangeRequired: 'yes' });
 
         expect(() => readSession(token))
