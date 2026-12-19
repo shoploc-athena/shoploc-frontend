@@ -124,8 +124,10 @@ body of up to 3 MiB, including multipart overhead. Other routes keep their
 existing limit. The backend remains responsible for enforcing its 2 MiB file
 limit, JPEG/PNG content and maximum of three images per article.
 
-The merchant image editor is not yet available. Listing existing images and
-securely previewing images of unpublished articles require backend support.
+Merchants can add one JPEG or PNG image at a time to an existing article from
+the article list. Deletion is not yet available in the interface. Listing
+existing images and securely previewing images of unpublished articles require
+backend support.
 
 ## Project structure
 
