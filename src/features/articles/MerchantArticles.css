@@ -158,6 +158,19 @@
     display: none;
 }
 
+.article-image-upload {
+    flex-basis: 100%;
+}
+
+.article-image-upload form {
+    display: grid;
+    gap: 0.5rem;
+}
+
+.article-image-upload p:empty:not([role="status"]) {
+    display: none;
+}
+
 .merchant-articles-pagination {
     margin-top: 1rem;
 }
