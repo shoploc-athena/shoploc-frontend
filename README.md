@@ -244,9 +244,12 @@ closing must be later than opening, and ranges cannot overlap. Adjacent ranges
 are accepted. The result contains one French error message per invalid range
 and an empty string per valid range, in the same order as the input.
 
-This validation is not yet connected to an editor or an API. The merchant
-hours screen, accessible interaction, and persistence require further work;
-the store-service GET/PUT hours endpoints are not available on `develop` yet.
+The protected route `/merchant/store/hours` and the merchant profile load and save
+the store's hours through `GET` and `PUT /api/stores/{id}/opening-hours`. The PUT
+replaces the full week; closed days have no ranges. The editor converts its grouped
+days to the flat API list and reports loading or saving failures without claiming
+success. These endpoints require store-service GLOP-138 (PR #46), which is not yet
+merged into `develop`; real backend integration must be verified after deployment.
 
 ### Merchant address suggestions (GLOP-148, PR 1)
 

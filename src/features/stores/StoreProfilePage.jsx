@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useDispatch } from 'react-redux';
 import AddressPicker from './AddressPicker';
 import StoreLocationMap from './StoreLocationMap';
+import StoreOpeningHours from './StoreOpeningHours';
 import './AddressPicker.css';
 import './StoreProfilePage.css';
 
@@ -108,7 +109,7 @@ async function responseJson(response) {
     }
 }
 
-export default function StoreProfilePage() {
+export default function StoreProfilePage({ openingHoursService }) {
     const dispatch = useDispatch();
     const [loadAttempt, setLoadAttempt] = useState(0);
     const [loadState, setLoadState] = useState('loading');
@@ -460,6 +461,11 @@ export default function StoreProfilePage() {
                             {saving ? 'Enregistrement…' : 'Enregistrer le profil'}
                         </button>
                     </form>}
+                    <StoreOpeningHours
+                        key={profile?.id ?? 'new'}
+                        storeId={profile?.id}
+                        service={openingHoursService}
+                    />
                 </>
             )}
         </section>
