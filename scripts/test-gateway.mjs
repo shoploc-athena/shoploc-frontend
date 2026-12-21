@@ -36,6 +36,8 @@ response="$(wget -qO- --header='Host: lille.shoploc.local' --header='X-City: par
 [ "$response" = 'GET|/api/articles/article/images/image?size=small|lille' ] || fail 'Routage image ou ville incorrect.'
 response="$(wget -qO- --header='Host: lille.shoploc.local' "$base/api/products?page=1")"
 [ "$response" = 'GET|/api/products?page=1|lille' ] || fail 'Routage du catalogue incorrect.'
+response="$(wget -qO- --header='Host: lille.shoploc.local' "$base/api/cart?include=items")"
+[ "$response" = 'GET|/api/cart?include=items|lille' ] || fail 'Routage du panier incorrect.'
 
 dd if=/dev/zero bs=1024 count=2049 2>/dev/null | tr '\000' x >/tmp/upload-2m
 dd if=/dev/zero bs=1024 count=3073 2>/dev/null | tr '\000' x >/tmp/upload-over-3m
