@@ -257,6 +257,8 @@ describe('StoreProfilePage', () => {
         });
         fireEvent.change(input, { target: { value: 'Adresse saisie manuellement' } });
         await screen.findByText('La recherche d’adresse a échoué. Vous pouvez saisir l’adresse manuellement.');
+        fireEvent.change(screen.getByLabelText('Latitude'), { target: { value: '50.640123' } });
+        fireEvent.change(screen.getByLabelText('Longitude'), { target: { value: '3.062456' } });
         submitForm();
 
         await screen.findByText('Profil enregistré.');
@@ -265,9 +267,53 @@ describe('StoreProfilePage', () => {
         expect(saveCall).toBeTruthy();
         expect(JSON.parse(saveCall[1].body)).toMatchObject({
             address: 'Adresse saisie manuellement',
-            latitude: null,
-            longitude: null,
+            latitude: 50.640123,
+            longitude: 3.062456,
         });
+    });
+
+    it('informe lorsque les coordonnées sont absentes et refuse plus de six décimales', async () => {
+        vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response(200, existingStore)));
+        const { container } = renderPage();
+        const latitude = await screen.findByLabelText('Latitude');
+        const longitude = screen.getByLabelText('Longitude');
+        expect(screen.getByRole('group', { name: 'Position GPS (facultative)' })).toBeTruthy();
+        const warning = document.getElementById('store-location-warning');
+        expect(warning.getAttribute('role')).toBe('status');
+        expect(warning.textContent).toBe('');
+
+        fireEvent.change(latitude, { target: { value: '' } });
+        fireEvent.change(longitude, { target: { value: '' } });
+        expect(warning.textContent).toBe('Sans coordonnées GPS, la position de votre commerce ne pourra pas être utilisée.');
+        expect(latitude.getAttribute('aria-describedby')).toContain('store-location-warning');
+        expect(longitude.getAttribute('aria-describedby')).toContain('store-location-warning');
+
+        fireEvent.change(latitude, { target: { value: '50.1234567' } });
+        fireEvent.change(longitude, { target: { value: '3.1234567' } });
+        expect(warning.textContent).toBe('');
+        expect(latitude.getAttribute('aria-describedby')).not.toContain('store-location-warning');
+        expect(longitude.getAttribute('aria-describedby')).not.toContain('store-location-warning');
+        submitForm();
+        expect(latitude.getAttribute('aria-invalid')).toBe('true');
+        expect(longitude.getAttribute('aria-invalid')).toBe('true');
+        expect(latitude.getAttribute('aria-describedby')).toContain('store-latitude-error');
+        expect(longitude.getAttribute('aria-describedby')).toContain('store-longitude-error');
+        expect(fetch).toHaveBeenCalledTimes(1);
+        expect((await auditAccessibility(container)).violations).toEqual([]);
+    });
+
+    it('accepte les coordonnées décimales sans zéro initial', async () => {
+        vi.stubGlobal('fetch', vi.fn()
+            .mockResolvedValueOnce(response(200, existingStore))
+            .mockResolvedValueOnce(response(200, existingStore)));
+        renderPage();
+        fireEvent.change(await screen.findByLabelText('Latitude'), { target: { value: '-.5' } });
+        fireEvent.change(screen.getByLabelText('Longitude'), { target: { value: '.5' } });
+        submitForm();
+        await screen.findByText('Profil enregistré.');
+        const saveCall = fetch.mock.calls.find(([url, options]) =>
+            url === '/api/stores/store-123' && options.method === 'PUT');
+        expect(JSON.parse(saveCall[1].body)).toMatchObject({ latitude: -0.5, longitude: 0.5 });
     });
 
     it('annonce le chargement, puis propose la création après une réponse 404', async () => {
