@@ -275,7 +275,7 @@ without preventing manual entry or saving an otherwise valid profile.
 
 When both coordinates are valid, an OpenStreetMap map displays a draggable marker;
 manual coordinate fields provide a keyboard alternative. Without coordinates,
-the form warns that the store will not appear in itinerary calculations.
+the form warns that the store's position cannot be used.
 Leaflet provides the map and marker, and React-Leaflet integrates them with React.
 Map tiles are requested from OpenStreetMap, which receives the visitor's IP address
 and normal browser request metadata.

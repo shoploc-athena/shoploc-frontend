@@ -293,6 +293,7 @@ export default function StoreProfilePage() {
     const isUpdate = profile !== null;
     const hasValidLocation = validCoordinate(form.latitude, -90, 90)
         && validCoordinate(form.longitude, -180, 180);
+    const missingLocation = !form.latitude.trim() && !form.longitude.trim();
 
     return (
         <section className="store-profile" aria-labelledby="store-profile-title">
@@ -374,13 +375,13 @@ export default function StoreProfilePage() {
                         />
 
                         <fieldset>
-                            <legend>Saisir les coordonnées manuellement (facultatif)</legend>
+                            <legend>Position GPS (facultative)</legend>
                             <p id="store-location-help">
                                 Indiquez les deux coordonnées avec 6 décimales maximum ou laissez-les vides.
                             </p>
-                            {!form.latitude.trim() && !form.longitude.trim() && (
-                                <p>Votre commerce n'apparaîtra pas dans le calcul d'itinéraire.</p>
-                            )}
+                            <p id="store-location-warning" role="status">
+                                {missingLocation && 'Sans coordonnées GPS, la position de votre commerce ne pourra pas être utilisée.'}
+                            </p>
                             <label htmlFor="store-latitude">Latitude</label>
                             <input
                                 id="store-latitude"
@@ -394,6 +395,7 @@ export default function StoreProfilePage() {
                                 aria-invalid={Boolean(fieldErrors.latitude || fieldErrors.location)}
                                 aria-describedby={[
                                     'store-location-help',
+                                    missingLocation && 'store-location-warning',
                                     fieldErrors.location && 'store-location-error',
                                     fieldErrors.latitude && 'store-latitude-error',
                                 ].filter(Boolean).join(' ')}
@@ -415,6 +417,7 @@ export default function StoreProfilePage() {
                                 aria-invalid={Boolean(fieldErrors.longitude || fieldErrors.location)}
                                 aria-describedby={[
                                     'store-location-help',
+                                    missingLocation && 'store-location-warning',
                                     fieldErrors.location && 'store-location-error',
                                     fieldErrors.longitude && 'store-longitude-error',
                                 ].filter(Boolean).join(' ')}
