@@ -45,17 +45,23 @@ export default function ArticleImageUpload({ storeId, article, disabled, begin, 
             } else if (response.status === 415) {
                 setError('Format non accepté (JPEG ou PNG).');
                 setInvalidFile(true);
+            } else if (response.status === 401) {
+                setError('Votre session a expiré. Reconnectez-vous avant de réessayer.');
+            } else if (response.status === 403) {
+                setError('Vous n’êtes pas autorisé à ajouter une image à cet article.');
+            } else if (response.status === 404) {
+                setError('Article introuvable. Rechargez la page avant de réessayer.');
             } else if (response.status >= 500) {
-                setError('L’envoi n’a pas pu être confirmé. Il a peut-être réussi ; vérifiez avant de réessayer.');
+                setError('Envoi non confirmé : l’image a peut-être été ajoutée. Les images déjà envoyées ne peuvent pas encore être consultées ici ; contactez le support avant de réessayer.');
             } else if (response.status !== 201) {
-                setError('Impossible d’ajouter l’image. Vérifiez votre connexion et réessayez.');
+                setError(`Impossible d’ajouter l’image (erreur ${response.status}).`);
             } else {
                 setFile(null);
                 if (fileInput.current) fileInput.current.value = '';
                 setMessage('Image ajoutée.');
             }
         } catch {
-            setError('L’envoi n’a pas pu être confirmé. Il a peut-être réussi ; vérifiez avant de réessayer.');
+            setError('Envoi non confirmé : l’image a peut-être été ajoutée. Les images déjà envoyées ne peuvent pas encore être consultées ici ; contactez le support avant de réessayer.');
         } finally {
             setSending(false);
             end();
@@ -69,7 +75,7 @@ export default function ArticleImageUpload({ storeId, article, disabled, begin, 
                 Image
             </button>
             {open && (
-                <form id={`${id}-form`} onSubmit={submit} aria-label={`Ajouter une image à ${article.name}`} noValidate>
+                <form id={`${id}-form`} onSubmit={submit} aria-label={`Envoi d’image pour ${article.name}`} noValidate>
                     <p id={`${id}-help`}>
                         JPEG ou PNG, 2 Mo maximum par image et trois images par article.
                         Les images existantes ne peuvent pas encore être consultées ou supprimées ici.

@@ -8,10 +8,10 @@ describe('validation des images d’article', () => {
 
     it('refuse une image dépassant 2 Mo', () => {
         expect(validateArticleImage({ type: 'image/png', size: 2 * 1024 * 1024 + 1 }))
-            .toBe('Image trop lourde (2 Mo maximum)');
+            .toBe('Image trop lourde (2 Mo maximum).');
     });
 
     it.each(['image/gif', ''])('refuse le type %s', (type) => {
-        expect(validateArticleImage({ type, size: 1 })).toBe('Format non accepté (JPEG ou PNG)');
+        expect(validateArticleImage({ type, size: 1 })).toBe('Format non accepté (JPEG ou PNG).');
     });
 });
