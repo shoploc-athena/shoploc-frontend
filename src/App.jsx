@@ -4,8 +4,11 @@ import {
     BrowserRouter, Link, Navigate, Outlet, Route, Routes, useLocation, useParams,
 } from 'react-router-dom';
 import Navigation from './app/Navigation';
+import RouteNotice from './app/RouteNotice';
 import MerchantArticles from './features/articles/MerchantArticles';
+import ChangePasswordPage from './features/auth/ChangePasswordPage';
 import LoginPage from './features/auth/LoginPage';
+import PasswordChangeGuard from './features/auth/PasswordChangeGuard';
 import MerchantRegistrationPage from './features/auth/MerchantRegistrationPage';
 import ProtectedRoute from './features/auth/ProtectedRoute';
 import SessionManager from './features/auth/SessionManager';
@@ -35,11 +38,13 @@ export default function App() {
     return (
         <BrowserRouter>
             <SessionManager />
+            <PasswordChangeGuard />
             <RouteFocus />
             <Routes>
                 <Route element={<Layout />}>
                     <Route index element={<Catalogue />} />
                     <Route path="login" element={<LoginPage />} />
+                    <Route path="change-password" element={<ChangePasswordPage />} />
                     <Route path="register/merchant" element={<MerchantRegistrationPage />} />
                     <Route element={<ProtectedRoute role="MERCHANT" />}>
                         <Route path="merchant/articles" element={<MerchantArticles />} />
@@ -86,7 +91,7 @@ function Frame({ children }) {
         <>
             <a className="skip-link" href="#main-content">Aller au contenu</a>
             <header><Navigation /></header>
-            <main id="main-content" tabIndex={-1} className="app-content">{children}</main>
+            <main id="main-content" tabIndex={-1} className="app-content"><RouteNotice />{children}</main>
         </>
     );
 }

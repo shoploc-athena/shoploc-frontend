@@ -131,3 +131,11 @@ body {
     outline: 3px solid #176345;
     outline-offset: 3px;
 }
+.route-notice {
+    margin: 0 0 1rem;
+    padding: 0.75rem;
+    border: 1px solid #9cc9b1;
+    border-radius: 0.4rem;
+    background: #eef8f2;
+    color: #104831;
+}

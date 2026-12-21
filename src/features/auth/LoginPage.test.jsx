@@ -23,6 +23,7 @@ function renderLogin(from) {
                         <Route path="/login" element={<main><LoginPage /></main>} />
                         <Route path="/merchant/*" element={<Destination title="Espace commerçant" />} />
                         <Route path="/admin/*" element={<Destination title="Espace association" />} />
+                        <Route path="/change-password" element={<Destination title="Changer le mot de passe" />} />
                         <Route path="/" element={<Destination title="Accueil" />} />
                     </Routes>
                 </MemoryRouter>
@@ -243,4 +244,17 @@ it('annonce une erreur française pour un 403 dont le corps n’est pas du JSON'
     await waitFor(() => expect(document.activeElement).toBe(alert));
     expect(store.getState().auth.token).toBeNull();
     expect(screen.getByRole('button', { name: 'Se connecter' }).disabled).toBe(false);
+});
+it.each([
+    { source: 'la réponse de connexion', token: () => makeToken({ role: 'ASSOCIATION' }), flag: true },
+    { source: 'le jeton', token: () => makeToken({ role: 'ASSOCIATION', passwordChangeRequired: true }), flag: false },
+])('envoie vers le changement de mot de passe quand $source l’exige', async ({ token, flag }) => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+        ok: true, status: 200, json: async () => ({ accessToken: token(), passwordChangeRequired: flag }),
+    }));
+    const { store } = renderLogin('/admin/merchant-requests');
+    submitLogin();
+
+    expect((await screen.findByTestId('destination')).textContent).toBe('/change-password');
+    expect(store.getState().auth.passwordChangeRequired).toBe(true);
 });

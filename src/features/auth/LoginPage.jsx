@@ -2,11 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { signedIn } from './authSlice';
+import { HOMES } from './homes';
 import './AuthForm.css';
 
 const UNAVAILABLE = 'La connexion est indisponible. Veuillez réessayer.';
-// First page of each role: a previously requested page is kept only inside this space
-const HOMES = { MERCHANT: '/merchant', ASSOCIATION: '/admin' };
 
 function accountError(details) {
     if (details?.code === 'ACCOUNT_DISABLED') {
@@ -74,9 +73,15 @@ export default function LoginPage() {
                 return;
             }
             const result = await response.json();
-            const action = signedIn(result.accessToken);
+            const action = signedIn(result.accessToken, {
+                passwordChangeRequired: result.passwordChangeRequired,
+            });
             dispatch(action);
             form.reset();
+            if (action.payload.passwordChangeRequired) {
+                navigate('/change-password', { replace: true });
+                return;
+            }
             const home = HOMES[action.payload.role] ?? '/';
             const from = location.state?.from;
             const allowed = typeof from === 'string' && home !== '/'
