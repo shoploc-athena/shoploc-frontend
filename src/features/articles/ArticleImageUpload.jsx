@@ -1,5 +1,6 @@
 import { useId, useRef, useState } from 'react';
 import { useDispatch } from 'react-redux';
+import { SESSION_EXPIRED } from '../auth/authSlice';
 import { apiRequest, articlePath } from './articleApi';
 import { validateArticleImage } from './articleImageValidation';
 
@@ -62,8 +63,10 @@ export default function ArticleImageUpload({ storeId, article, disabled, begin, 
                 if (fileInput.current) fileInput.current.value = '';
                 setMessage('Image ajoutée.');
             }
-        } catch {
-            setError(UNCERTAIN_UPLOAD);
+        } catch (requestError) {
+            setError(requestError instanceof Error && requestError.message === SESSION_EXPIRED
+                ? SESSION_EXPIRED
+                : UNCERTAIN_UPLOAD);
         } finally {
             setSending(false);
             end();
@@ -72,8 +75,16 @@ export default function ArticleImageUpload({ storeId, article, disabled, begin, 
 
     return (
         <div className="article-image-upload">
-            <button type="button" disabled={disabled} aria-expanded={open} aria-controls={open ? `${id}-form` : undefined}
-                aria-label={`Ajouter une image à ${article.name}`} onClick={() => setOpen((value) => !value)}>
+            <button type="button" disabled={disabled || sending} aria-expanded={open} aria-controls={open ? `${id}-form` : undefined}
+                aria-label={`Ajouter une image à ${article.name}`} onClick={() => {
+                    if (open) {
+                        setFile(null);
+                        setError('');
+                        setInvalidFile(false);
+                        setMessage('');
+                    }
+                    setOpen(!open);
+                }}>
                 Image
             </button>
             {open && (

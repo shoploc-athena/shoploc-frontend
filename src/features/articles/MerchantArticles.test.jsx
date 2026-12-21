@@ -1,11 +1,13 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { configureStore } from '@reduxjs/toolkit';
 import { Provider } from 'react-redux';
 import { afterEach, expect, it, vi } from 'vitest';
 import App from '../../App';
 import { createAppStore } from '../../app/store';
 import { auditAccessibility } from '../../test/auditAccessibility';
 import { makeToken } from '../../test/authToken';
-import { signedIn } from '../auth/authSlice';
+import { SESSION_EXPIRED, signedIn } from '../auth/authSlice';
+import ArticleImageUpload from './ArticleImageUpload';
 
 const BASE = '/api/stores/store-1/articles';
 const PAGE = `${BASE}?page=0&size=20`;
@@ -116,6 +118,46 @@ it('refuse les fichiers invalides sans appeler le serveur', async () => {
     fireEvent.submit(form);
     expect(within(form).getByRole('alert').textContent).toContain('Image trop lourde (2 Mo maximum).');
     expect(calls(fetchMock, imagePath, 'POST')).toHaveLength(0);
+});
+
+it('oublie le fichier sélectionné à la fermeture du formulaire', async () => {
+    const imagePath = `${BASE}/product-1/images`;
+    const { fetchMock } = setup((path) => {
+        if (path === PAGE) return answer(200, page([product]));
+        throw new Error(`Unexpected request: ${path}`);
+    });
+    await screen.findByRole('rowheader', { name: 'Pain' });
+    const toggle = screen.getByRole('button', { name: 'Ajouter une image à Pain' });
+    fireEvent.click(toggle);
+    fireEvent.change(screen.getByLabelText('Image pour Pain'), {
+        target: { files: [new File(['image'], 'photo.jpg', { type: 'image/jpeg' })] },
+    });
+    fireEvent.click(toggle);
+    fireEvent.click(toggle);
+    const form = screen.getByRole('form', { name: 'Envoi d’image pour Pain' });
+    expect(within(form).getByLabelText('Image pour Pain').files).toHaveLength(0);
+    fireEvent.submit(form);
+    expect(within(form).getByRole('alert').textContent).toBe('Sélectionnez une image.');
+    expect(calls(fetchMock, imagePath, 'POST')).toHaveLength(0);
+});
+
+it('signale une session expirée sans avertissement de doublon', async () => {
+    const api = vi.fn().mockRejectedValue(new Error(SESSION_EXPIRED));
+    const store = configureStore({
+        reducer: (state = {}) => state,
+        middleware: (getDefaultMiddleware) => getDefaultMiddleware({ thunk: { extraArgument: { api } } }),
+    });
+    render(
+        <Provider store={store}>
+            <ArticleImageUpload storeId="store-1" article={product} disabled={false} begin={() => true} end={() => {}} />
+        </Provider>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Ajouter une image à Pain' }));
+    fireEvent.change(screen.getByLabelText('Image pour Pain'), {
+        target: { files: [new File(['image'], 'photo.jpg', { type: 'image/jpeg' })] },
+    });
+    fireEvent.submit(screen.getByRole('form', { name: 'Envoi d’image pour Pain' }));
+    expect((await screen.findByRole('alert')).textContent).toBe(SESSION_EXPIRED);
 });
 
 it('signale la limite du serveur et les envois au résultat incertain', async () => {
