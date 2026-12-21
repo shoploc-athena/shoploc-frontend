@@ -140,7 +140,8 @@ it('signale la limite du serveur et les envois au résultat incertain', async ()
     expect((await within(form).findByRole('alert')).textContent).toContain('limite de trois images');
     await waitFor(() => expect(within(form).getByRole('button', { name: 'Envoyer l’image' }).disabled).toBe(false));
     fireEvent.submit(form);
-    await waitFor(() => expect(within(form).getByRole('alert').textContent).toContain('contactez le support'));
+    await waitFor(() => expect(within(form).getByRole('alert').textContent).toContain('Réessayer risque de créer un doublon.'));
+    expect(within(form).getByRole('alert').textContent).toContain('ne peuvent pas encore être consultées ou supprimées ici');
     expect(within(form).queryByText('Image ajoutée.')).toBeNull();
     expect(calls(fetchMock, imagePath, 'POST')).toHaveLength(2);
 });

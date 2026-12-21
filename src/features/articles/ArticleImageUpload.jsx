@@ -3,6 +3,8 @@ import { useDispatch } from 'react-redux';
 import { apiRequest, articlePath } from './articleApi';
 import { validateArticleImage } from './articleImageValidation';
 
+const UNCERTAIN_UPLOAD = 'Envoi non confirmé : l’image a peut-être été ajoutée. Réessayer risque de créer un doublon. Les images déjà envoyées ne peuvent pas encore être consultées ou supprimées ici.';
+
 export default function ArticleImageUpload({ storeId, article, disabled, begin, end }) {
     const dispatch = useDispatch();
     const id = useId();
@@ -52,7 +54,7 @@ export default function ArticleImageUpload({ storeId, article, disabled, begin, 
             } else if (response.status === 404) {
                 setError('Article introuvable. Rechargez la page avant de réessayer.');
             } else if (response.status >= 500) {
-                setError('Envoi non confirmé : l’image a peut-être été ajoutée. Les images déjà envoyées ne peuvent pas encore être consultées ici ; contactez le support avant de réessayer.');
+                setError(UNCERTAIN_UPLOAD);
             } else if (response.status !== 201) {
                 setError(`Impossible d’ajouter l’image (erreur ${response.status}).`);
             } else {
@@ -61,7 +63,7 @@ export default function ArticleImageUpload({ storeId, article, disabled, begin, 
                 setMessage('Image ajoutée.');
             }
         } catch {
-            setError('Envoi non confirmé : l’image a peut-être été ajoutée. Les images déjà envoyées ne peuvent pas encore être consultées ici ; contactez le support avant de réessayer.');
+            setError(UNCERTAIN_UPLOAD);
         } finally {
             setSending(false);
             end();
