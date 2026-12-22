@@ -6,6 +6,7 @@ import { HOMES } from './homes';
 import './AuthForm.css';
 
 const UNAVAILABLE = 'La connexion est indisponible. Veuillez réessayer.';
+const TOO_MANY_ATTEMPTS = 'Trop de tentatives de connexion. Veuillez réessayer dans une minute.';
 
 function accountError(details) {
     if (details?.code === 'ACCOUNT_DISABLED') {
@@ -67,6 +68,10 @@ export default function LoginPage() {
                 }
                 if (response.status === 403) {
                     setError(accountError(await response.json()));
+                    return;
+                }
+                if (response.status === 429) {
+                    setError(TOO_MANY_ATTEMPTS);
                     return;
                 }
                 setError(UNAVAILABLE);

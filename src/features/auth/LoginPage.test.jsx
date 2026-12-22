@@ -245,6 +245,23 @@ it('annonce une erreur française pour un 403 dont le corps n’est pas du JSON'
     expect(store.getState().auth.token).toBeNull();
     expect(screen.getByRole('button', { name: 'Se connecter' }).disabled).toBe(false);
 });
+
+it('annonce la limite de tentatives quand la passerelle répond 429', async () => {
+    const json = vi.fn();
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 429, json }));
+    const { store } = renderLogin();
+    submitLogin();
+
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toBe('Trop de tentatives de connexion. Veuillez réessayer dans une minute.');
+    await waitFor(() => expect(document.activeElement).toBe(alert));
+    expect(json).not.toHaveBeenCalled();
+    expect(screen.getByLabelText('Mot de passe').value).toBe('');
+    expect(screen.getByLabelText('Adresse e-mail').getAttribute('aria-invalid')).toBeNull();
+    expect(store.getState().auth.token).toBeNull();
+    expect(screen.getByRole('button', { name: 'Se connecter' }).disabled).toBe(false);
+});
+
 it.each([
     { source: 'la réponse de connexion', token: () => makeToken({ role: 'ASSOCIATION' }), flag: true },
     { source: 'le jeton', token: () => makeToken({ role: 'ASSOCIATION', passwordChangeRequired: true }), flag: false },

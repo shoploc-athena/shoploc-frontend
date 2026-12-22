@@ -39,6 +39,16 @@ response="$(wget -qO- --header='Host: lille.shoploc.local' "$base/api/products?p
 response="$(wget -qO- --header='Host: lille.shoploc.local' "$base/api/cart?include=items")"
 [ "$response" = 'GET|/api/cart?include=items|lille' ] || fail 'Routage du panier incorrect.'
 
+# Connexion : la première tentative et une rafale de 5 passent, la suivante reçoit 429
+for n in 1 2 3 4 5 6; do
+  response="$(wget -qO- --header='Host: lille.shoploc.local' --header='X-City: paris' --post-data='{}' "$base/api/users/auth/login")" || fail "Connexion $n refusée avant la limite."
+  [ "$response" = 'POST|/api/users/auth/login|lille' ] || fail 'Routage de la connexion ou ville incorrect.'
+done
+status="$(wget -SO /dev/null --header='Host: lille.shoploc.local' --post-data='{}' "$base/api/users/auth/login" 2>&1 || true)"
+printf '%s\n' "$status" | grep -q 'HTTP/1.1 429' || fail 'Limite des connexions non appliquée.'
+response="$(wget -qO- --header='Host: lille.shoploc.local' "$base/api/users/me")"
+[ "$response" = 'GET|/api/users/me|lille' ] || fail 'Limite des connexions appliquée aux autres routes.'
+
 dd if=/dev/zero bs=1024 count=2049 2>/dev/null | tr '\000' x >/tmp/upload-2m
 dd if=/dev/zero bs=1024 count=3073 2>/dev/null | tr '\000' x >/tmp/upload-over-3m
 response="$(wget -qO- --header='Host: lille.shoploc.local' --post-file=/tmp/upload-2m "$base/api/stores/store/articles/article/images")"
