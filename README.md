@@ -129,6 +129,15 @@ the article list. Deletion is not yet available in the interface. Listing
 existing images and securely previewing images of unpublished articles require
 backend support.
 
+### Login rate limit (GLOP-153)
+
+The gateway slows down repeated login attempts on `/api/users/auth/login`:
+5 attempts per minute for each client address, with a burst of 5
+(`limit_req zone=login burst=5 nodelay`). A quick series therefore lets the
+first 6 attempts through; the next ones get `429` from nginx, without calling
+`user-service`. Other `/api/users` routes are not limited. The login location
+sets `X-City` again, so a header sent by the browser is still replaced.
+
 ## Project structure
 
 ```text
@@ -177,7 +186,8 @@ node scripts/test-gateway.mjs
 ```
 
 It uses an isolated container and a simulated upstream to check routing, city
-headers and request-size limits; it does not test the real image service.
+headers, request-size limits and the login rate limit; it does not test the
+real services.
 
 ## Offline support (PWA)
 
@@ -331,6 +341,7 @@ The login form distinguishes these responses from user-service:
 | `403`, `ACCOUNT_PENDING`, request status `PENDING` | Votre demande est en cours de validation par l'association des commerçants. |
 | `403`, `ACCOUNT_PENDING`, request status `REFUSED` | Votre demande a été refusée. Motif : followed by the exact `refusalReason` |
 | `403`, `ACCOUNT_DISABLED` | Votre compte est désactivé. |
+| `429` (gateway login rate limit) | Trop de tentatives de connexion. Veuillez réessayer dans une minute. |
 
 Unknown responses and network failures display a generic connection error
 instead of guessing an account status. Refusal reasons are rendered as text,
