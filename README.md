@@ -124,6 +124,11 @@ body of up to 3 MiB, including multipart overhead. Other routes keep their
 existing limit. The backend remains responsible for enforcing its 2 MiB file
 limit, JPEG/PNG content and maximum of three images per article.
 
+Merchants can add one JPEG or PNG image at a time to an existing article from
+the article list. Deletion is not yet available in the interface. Listing
+existing images and securely previewing images of unpublished articles require
+backend support.
+
 ### Login rate limit (GLOP-153)
 
 The gateway slows down repeated login attempts on `/api/users/auth/login`:
@@ -132,11 +137,6 @@ The gateway slows down repeated login attempts on `/api/users/auth/login`:
 first 6 attempts through; the next ones get `429` from nginx, without calling
 `user-service`. Other `/api/users` routes are not limited. The login location
 sets `X-City` again, so a header sent by the browser is still replaced.
-
-Merchants can add one JPEG or PNG image at a time to an existing article from
-the article list. Deletion is not yet available in the interface. Listing
-existing images and securely previewing images of unpublished articles require
-backend support.
 
 ## Project structure
 
