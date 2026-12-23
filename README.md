@@ -143,16 +143,24 @@ sets `X-City` again, so a header sent by the browser is still replaced.
 ```text
 shoploc-frontend
 ├── .github/                  # CI workflows, PR template, Dependabot
+├── design/                   # Design prototype notes (GLOP-95)
 ├── public/                   # Static files
+├── scripts/                  # test-gateway.mjs: checks the nginx gateway in a container
 ├── src/
-│   ├── app/                  # Redux store
+│   ├── app/                  # Redux store, API client, navigation
 │   ├── features/             # One folder per feature (slice, components, tests)
 │   │   ├── admin/            # Admin layout, menu and home (loaded on demand)
-│   │   ├── products/
-│   │   └── stores/
+│   │   ├── articles/         # Merchant articles, stock and image upload
+│   │   ├── auth/             # Login, merchant registration, password change, session
+│   │   ├── merchantRequests/ # Review of merchant requests by the association
+│   │   ├── orders/           # Order screens prototype (does not call the API yet)
+│   │   ├── products/         # Public catalogue
+│   │   └── stores/           # Store profile, address, map, opening hours
 │   ├── test/                 # Shared Vitest setup and axe audit helper
 │   ├── App.jsx
 │   └── main.jsx
+├── Dockerfile
+├── nginx.conf                # Gateway: routes /api/* and sets the city header
 ├── index.html
 ├── vite.config.js
 └── package.json
@@ -226,6 +234,7 @@ Do not add request or Redux logging that exposes credentials.
 |---|---|
 | `/`, `/login`, `/register/merchant` | Public |
 | `/prototype/commande` | Public, unchanged design prototype |
+| `/change-password` | Logged-in users; required first when the session is restricted (see GLOP-165 below) |
 | `/merchant/*` | `MERCHANT` |
 | `/admin/*` | `ASSOCIATION` (the merchant requests pages also need `VALIDATE_MERCHANTS`) |
 
@@ -260,8 +269,7 @@ The protected route `/merchant/store/hours` and the merchant profile load and sa
 the store's hours through `GET` and `PUT /api/stores/{id}/opening-hours`. The PUT
 replaces the full week; closed days have no ranges. The editor converts its grouped
 days to the flat API list and reports loading or saving failures without claiming
-success. These endpoints require store-service GLOP-138 (PR #46), which is not yet
-merged into `develop`; real backend integration must be verified after deployment.
+success. These endpoints are provided by store-service (GLOP-138).
 
 ### Merchant address suggestions (GLOP-148, PR 1)
 
@@ -330,6 +338,23 @@ Component tests cover login errors, role and permission checks, logout, session
 expiry, service `401` handling and axe audits. JWT decoding tests cover
 malformed, valid and expired tokens, built with the `makeToken` helper in
 `src/test/authToken.js` (unsigned, no secret).
+
+### Password change at first login (GLOP-165)
+
+An account whose password was chosen by someone else, such as the association account
+created at start-up, must change it at its first login. The login answer contains
+`passwordChangeRequired: true`; the session is then restricted: `LoginPage` sends the user to
+`/change-password`, `ProtectedRoute` refuses every other protected page, and
+`PasswordChangeGuard` redirects any other page, public ones included, to that route.
+
+`ChangePasswordPage` asks for the current password, the new one (12 to 72 characters,
+at most 72 UTF-8 bytes, different from the current one) and its confirmation, with a
+toggle to show the new password. It calls `POST /api/users/me/password` with
+`currentPassword` and `newPassword`. On success the new token replaces the restricted one
+and the user goes to the home of their role with a "Mot de passe modifié" notice. The
+service errors `INVALID_CURRENT_PASSWORD`, `PASSWORD_UNCHANGED`, `VALIDATION_ERROR`,
+`ACCOUNT_DISABLED` and `CONCURRENT_UPDATE` have their own French messages; a network failure
+offers a retry. Passwords are never kept in the Redux state or in the browser storage.
 
 ### Login and account status (GLOP-145)
 
@@ -523,7 +548,8 @@ For local registration, the gateway/Vite API target must also route
 | Docker image and gateway | Done |
 | CI pipeline | Done |
 | Docker image published to GHCR | Done |
-| End-to-end tests | Planned |
+| Merchant, association and account screens (login, password change, store, articles, opening hours) | Done |
+| End-to-end tests | In `shoploc-infra` (Playwright), not in this repository |
 
 ## Team
 
