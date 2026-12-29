@@ -116,6 +116,7 @@ export default function StoreProfilePage() {
     const [loadState, setLoadState] = useState('loading');
     const [profile, setProfile] = useState(null);
     const [form, setForm] = useState(EMPTY_FORM);
+    const [savedForm, setSavedForm] = useState(EMPTY_FORM);
     const [fieldErrors, setFieldErrors] = useState({});
     const [errorMessage, setErrorMessage] = useState('');
     const [conflict, setConflict] = useState(false);
@@ -144,6 +145,7 @@ export default function StoreProfilePage() {
                 if (response.status === 404) {
                     setProfile(null);
                     setForm(EMPTY_FORM);
+                    setSavedForm(EMPTY_FORM);
                     setFieldErrors({});
                     setConflict(false);
                     setLoadState('ready');
@@ -154,8 +156,10 @@ export default function StoreProfilePage() {
 
                 const store = await responseJson(response);
                 if (!store || !current) throw new Error('Store profile response was invalid');
+                const loadedForm = formFromStore(store);
                 setProfile({ id: store.id, version: store.version });
-                setForm(formFromStore(store));
+                setForm(loadedForm);
+                setSavedForm(loadedForm);
                 setFieldErrors({});
                 setConflict(false);
                 setLoadState('ready');
@@ -271,7 +275,9 @@ export default function StoreProfilePage() {
             }
 
             setProfile({ id: savedStore.id, version: savedStore.version });
-            setForm(formFromStore(savedStore));
+            const saved = formFromStore(savedStore);
+            setForm(saved);
+            setSavedForm(saved);
             setFieldErrors({});
             setConflict(false);
             setStatusMessage('Profil enregistré.');
@@ -292,6 +298,7 @@ export default function StoreProfilePage() {
     }
 
     const isUpdate = profile !== null;
+    const hasUnsavedChanges = Object.keys(form).some((field) => form[field] !== savedForm[field]);
     const hasValidLocation = validCoordinate(form.latitude, -90, 90)
         && validCoordinate(form.longitude, -180, 180);
     const missingLocation = !form.latitude.trim() && !form.longitude.trim();
@@ -470,7 +477,21 @@ export default function StoreProfilePage() {
                             {saving ? 'Enregistrement…' : 'Enregistrer le profil'}
                         </button>
                     </form>}
-                    <p><Link to="/merchant/store/hours">Gérer les horaires d’ouverture</Link></p>
+                    {isUpdate && (
+                        <p>
+                            <Link
+                                to="/merchant/store/hours"
+                                onClick={(event) => {
+                                    if (hasUnsavedChanges
+                                        && !window.confirm('Vos modifications ne sont pas enregistrées. Voulez-vous quitter cette page ?')) {
+                                        event.preventDefault();
+                                    }
+                                }}
+                            >
+                                Gérer les horaires d’ouverture
+                            </Link>
+                        </p>
+                    )}
                 </>
             )}
         </section>

@@ -44,6 +44,7 @@ function submitForm() {
 afterEach(() => {
     vi.unstubAllGlobals();
     vi.clearAllMocks();
+    vi.restoreAllMocks();
 });
 
 describe('StoreProfilePage', () => {
@@ -55,6 +56,25 @@ describe('StoreProfilePage', () => {
         expect(link.getAttribute('href')).toBe('/merchant/store/hours');
         expect(screen.queryByRole('form', { name: 'Horaires d’ouverture' })).toBeNull();
         expect((await auditAccessibility(container)).violations).toEqual([]);
+    });
+
+    it('demande confirmation avant de quitter un profil modifié et conserve les changements si annulé', async () => {
+        vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response(200, existingStore)));
+        renderPage();
+
+        const name = await screen.findByLabelText('Nom du commerce');
+        fireEvent.change(name, { target: { value: 'Maison Levain modifiée' } });
+        const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+        const link = screen.getByRole('link', { name: 'Gérer les horaires d’ouverture' });
+        const click = new MouseEvent('click', { bubbles: true, cancelable: true });
+
+        link.dispatchEvent(click);
+
+        expect(confirm).toHaveBeenCalledWith(
+            'Vos modifications ne sont pas enregistrées. Voulez-vous quitter cette page ?',
+        );
+        expect(click.defaultPrevented).toBe(true);
+        expect(name.value).toBe('Maison Levain modifiée');
     });
 
     it('efface les coordonnées préchargées ou saisies manuellement quand l’adresse change', async () => {
@@ -239,6 +259,7 @@ describe('StoreProfilePage', () => {
             .toBeTruthy();
         expect(screen.getByLabelText('Nom du commerce').value).toBe('');
         expect(screen.getByLabelText('Délai de retrait en minutes').value).toBe('60');
+        expect(screen.queryByRole('link', { name: 'Gérer les horaires d’ouverture' })).toBeNull();
         expect((await auditAccessibility(container)).violations).toEqual([]);
     });
 

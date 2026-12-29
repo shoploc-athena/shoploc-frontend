@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { auditAccessibility } from '../../test/auditAccessibility';
 import OpeningHoursEditor from './OpeningHoursEditor';
 
@@ -15,6 +15,10 @@ function setSlot(name, index, open, close) {
     fireEvent.change(day(name).getByLabelText(`Ouverture plage ${index}`), { target: { value: open } });
     fireEvent.change(day(name).getByLabelText(`Fermeture plage ${index}`), { target: { value: close } });
 }
+
+afterEach(() => {
+    vi.restoreAllMocks();
+});
 
 describe('éditeur des horaires', () => {
     it('affiche les sept jours fermés dans des groupes étiquetés, sans violation axe', async () => {
