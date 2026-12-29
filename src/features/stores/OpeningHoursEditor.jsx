@@ -46,6 +46,19 @@ export default function OpeningHoursEditor({ initialWeek = emptyWeek(), onSave }
     }
 
     function copyDay(dayIndex) {
+        const sourceSlots = week[dayIndex];
+        const overwritesExistingSlots = week.some((slots, index) => (
+            index !== dayIndex
+            && slots.length > 0
+            && (slots.length !== sourceSlots.length || slots.some((slot, slotIndex) => (
+                slot.openTime !== sourceSlots[slotIndex]?.openTime
+                || slot.closeTime !== sourceSlots[slotIndex]?.closeTime
+            )))
+        ));
+        if (overwritesExistingSlots
+            && !window.confirm('Des plages déjà saisies seront remplacées. Voulez-vous continuer ?')) {
+            return;
+        }
         updateWeek(week.map(() => week[dayIndex].map((slot) => ({ ...slot }))));
     }
 

@@ -76,11 +76,33 @@ describe('éditeur des horaires', () => {
         render(<OpeningHoursEditor onSave={vi.fn()} />);
         openDay('Lundi');
         setSlot('Lundi', 1, '09:00', '12:00');
+        vi.spyOn(window, 'confirm').mockReturnValue(true);
         fireEvent.click(day('Lundi').getByRole('button', { name: 'Copier sur les autres jours' }));
+        expect(window.confirm).not.toHaveBeenCalled();
         expect(day('Dimanche').getByLabelText('Ouverture plage 1').value).toBe('09:00');
         setSlot('Mardi', 1, '10:00', '14:00');
         expect(day('Lundi').getByLabelText('Ouverture plage 1').value).toBe('09:00');
         expect(day('Dimanche').getByLabelText('Ouverture plage 1').value).toBe('09:00');
+    });
+
+    it('confirme le remplacement des plages existantes et respecte une annulation', () => {
+        render(<OpeningHoursEditor onSave={vi.fn()} />);
+        openDay('Lundi');
+        setSlot('Lundi', 1, '09:00', '12:00');
+        openDay('Mardi');
+        setSlot('Mardi', 1, '13:00', '18:00');
+        const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+        const copyButton = day('Lundi').getByRole('button', { name: 'Copier sur les autres jours' });
+
+        fireEvent.click(copyButton);
+        expect(confirm).toHaveBeenCalledWith(
+            'Des plages déjà saisies seront remplacées. Voulez-vous continuer ?',
+        );
+        expect(day('Mardi').getByLabelText('Ouverture plage 1').value).toBe('13:00');
+
+        confirm.mockReturnValue(true);
+        fireEvent.click(copyButton);
+        expect(day('Mardi').getByLabelText('Ouverture plage 1').value).toBe('09:00');
     });
 
     it('limite à quatre plages et permet leur suppression', () => {

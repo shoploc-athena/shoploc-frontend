@@ -48,7 +48,7 @@ export default function App() {
                     <Route path="register/merchant" element={<MerchantRegistrationPage />} />
                     <Route element={<ProtectedRoute role="MERCHANT" />}>
                         <Route path="merchant/articles" element={<MerchantArticles />} />
-                        <Route path="merchant/store" element={<StoreProfilePage openingHoursService={openingHoursService} />} />
+                        <Route path="merchant/store" element={<StoreProfilePage />} />
                         <Route path="merchant/store/hours" element={<StoreHoursPage openingHoursService={openingHoursService} />} />
                         <Route path="merchant/*" element={<MerchantHome />} />
                     </Route>

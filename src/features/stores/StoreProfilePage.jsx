@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { useDispatch } from 'react-redux';
+import { Link } from 'react-router-dom';
 import AddressPicker from './AddressPicker';
 import StoreLocationMap from './StoreLocationMap';
-import StoreOpeningHours from './StoreOpeningHours';
 import './AddressPicker.css';
 import './StoreProfilePage.css';
 
@@ -110,7 +110,7 @@ async function responseJson(response) {
     }
 }
 
-export default function StoreProfilePage({ openingHoursService }) {
+export default function StoreProfilePage() {
     const dispatch = useDispatch();
     const [loadAttempt, setLoadAttempt] = useState(0);
     const [loadState, setLoadState] = useState('loading');
@@ -470,11 +470,7 @@ export default function StoreProfilePage({ openingHoursService }) {
                             {saving ? 'Enregistrement…' : 'Enregistrer le profil'}
                         </button>
                     </form>}
-                    <StoreOpeningHours
-                        key={profile?.id ?? 'new'}
-                        storeId={profile?.id}
-                        service={openingHoursService}
-                    />
+                    <p><Link to="/merchant/store/hours">Gérer les horaires d’ouverture</Link></p>
                 </>
             )}
         </section>
