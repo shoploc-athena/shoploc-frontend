@@ -93,7 +93,7 @@ npm install
 npm run dev
 ```
 
-The application is available at `http://localhost:5173`. In development, requests to `/api` are forwarded to `http://localhost:8080` (see `vite.config.js`).
+The application is available at `http://localhost:5173`. In development, Vite forwards `/api/users` to `http://localhost:8081` and every other `/api` path to `http://localhost:8080` (see `vite.config.js`).
 
 ## Available scripts
 
@@ -108,7 +108,7 @@ The application is available at `http://localhost:5173`. In development, request
 
 ## Configuration
 
-The application calls the ShopLoc API with relative URLs (`/api/...`), so it needs no configuration. In production, the gateway (nginx) forwards `/api` to the back-end services. In development, the Vite proxy does the same. Address suggestions also call the public external service described below; no API key is required.
+The application calls the ShopLoc API with relative URLs (`/api/...`), so it needs no configuration. In production, the gateway (nginx) forwards `/api` to the back-end services. In development, the Vite proxy forwards `/api/users` to user-service (port 8081) and every other `/api` path to store-service (port 8080). It does not route `/api/cart` and `/api/orders` to order-service: use the gateway for them. Address suggestions also call the public external service described below; no API key is required.
 
 Never commit secrets. Local environment files (`.env`, `.env.*`) are ignored by Git.
 
