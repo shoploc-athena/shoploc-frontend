@@ -82,7 +82,8 @@ accessibility annotations, provisional business rules and pending PO sign-off.
 - Git
 - Node.js `22.22.2+` (22.x), `24.15.0+` (24.x), or `26+`, and npm.
   These are the versions supported by jsdom 31; Node 23 and 25 are not in its engine range.
-- A running `store-service` for the API-connected catalogue only; not required for the GLOP-95 prototype
+- A running `user-service` (port 8081), needed to log in
+- A running `store-service` (port 8080) for the API-connected catalogue only; not required for the GLOP-95 prototype
 
 ### Run locally
 
@@ -548,7 +549,7 @@ For local registration, the gateway/Vite API target must also route
 | Docker image and gateway | Done |
 | CI pipeline | Done |
 | Docker image published to GHCR | Done |
-| Merchant, association and account screens (login, password change, store, articles, opening hours) | Done |
+| Merchant, association and account screens (login, password change, store, articles, opening hours) | Done, except article image deletion, listing and preview |
 | End-to-end tests | In `shoploc-infra` (Playwright), not in this repository |
 
 ## Team
