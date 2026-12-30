@@ -184,6 +184,7 @@ describe('erreurs du service', () => {
 
     it.each([
         { response: () => problem(403, 'ACCOUNT_DISABLED'), message: 'Votre compte est désactivé.' },
+        { response: () => problem(403, 'ACCOUNT_PENDING'), message: 'Votre compte n’est pas encore activé.' },
         { response: () => problem(409, 'CONCURRENT_UPDATE'),
             message: 'Le compte a été modifié entre-temps. Veuillez réessayer.' },
         { response: () => new Response('oops', { status: 500 }),
