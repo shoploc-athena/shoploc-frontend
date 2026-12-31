@@ -18,6 +18,7 @@ const SERVICE_ERRORS = {
     PASSWORD_UNCHANGED: { field: 'new', message: 'Le nouveau mot de passe doit être différent de l’actuel.' },
     VALIDATION_ERROR: { field: 'new', message: LENGTH_RULE },
     ACCOUNT_DISABLED: { field: null, message: 'Votre compte est désactivé.' },
+    ACCOUNT_PENDING: { field: null, message: 'Votre compte n’est pas encore activé.' },
     CONCURRENT_UPDATE: { field: null, message: 'Le compte a été modifié entre-temps. Veuillez réessayer.' },
 };
 
