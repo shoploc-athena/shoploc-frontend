@@ -266,11 +266,12 @@ closing must be later than opening, and ranges cannot overlap. Adjacent ranges
 are accepted. The result contains one French error message per invalid range
 and an empty string per valid range, in the same order as the input.
 
-The protected route `/merchant/store/hours` and the merchant profile load and save
-the store's hours through `GET` and `PUT /api/stores/{id}/opening-hours`. The PUT
-replaces the full week; closed days have no ranges. The editor converts its grouped
-days to the flat API list and reports loading or saving failures without claiming
-success. These endpoints are provided by store-service (GLOP-138).
+The protected route `/merchant/store/hours` loads and saves the store's hours
+through `GET` and `PUT /api/stores/{id}/opening-hours`; the merchant profile links
+to this dedicated editor. The PUT replaces the full week; closed days have no
+ranges. The editor converts its grouped days to the flat API list and reports
+loading or saving failures without claiming success. These endpoints are provided
+by store-service (GLOP-138).
 
 ### Merchant address suggestions (GLOP-148, PR 1)
 

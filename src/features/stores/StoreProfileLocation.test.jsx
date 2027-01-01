@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { Provider } from 'react-redux';
+import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createAppStore } from '../../app/store';
 import StoreProfilePage from './StoreProfilePage';
@@ -52,7 +53,11 @@ function response(status, body) {
 }
 
 function renderPage() {
-    render(<Provider store={createAppStore()}><StoreProfilePage /></Provider>);
+    render(
+        <Provider store={createAppStore()}>
+            <MemoryRouter><StoreProfilePage /></MemoryRouter>
+        </Provider>,
+    );
 }
 
 function marker() {
